@@ -1,8 +1,7 @@
-
-class PathApi
-{
+class PathApi {
   // static String baseUri = 'https://attach.loader.co.in/api/';
-  static String baseUri = 'https://apiattach.framekarts.com/api/';
+  static String baseUri = 'https://newapiattach.framekarts.com/api/';
+  static String socketUri = 'http://newapiattach.framekarts.com:5643';
   static String logIn = 'users/sendOtp';
   static String verify = 'users/verifyOtp';
   static String createProfile = 'users/createProfile';
@@ -30,65 +29,39 @@ class PathApi
   static String startRecord = '/agora/start';
   static String stopRecord = '/agora/stop';
 
-
-
-  static String logOut(String userId)
-  {
+  static String logOut(String userId) {
     return '$baseUri/users/logoutUser?userId=$userId';
   }
 
-  static getCallHistory(String userId,String page)
-  {
-
+  static getCallHistory(String userId, String page) {
     return '$baseUri/users/getAllCallHistoryById?userId=$userId&page=$page';
   }
 
-  static getNotification(String userId,int page)
-  {
-
+  static getNotification(String userId, int page) {
     return '$baseUri/getAllNotificationByuserId?userId=$userId&page=$page';
   }
 
-  static String deleteStory(String storyID)
-  {
+  static String deleteStory(String storyID) {
     return 'users/deleteStory?storyId=$storyID';
   }
 
-
-
-  static String sampleUrl()
-  {
-
+  static String sampleUrl() {
     return '';
   }
 
-
-  static String updateUser(String userId)
-  {
-
+  static String updateUser(String userId) {
     return '/users/updateProfile?userId=$userId';
   }
 
-  static String getUser(String userId,{String? listenerId})
-  {
-
-    return '$baseUri/users/getUserProfile?userId=$userId${listenerId!=null?'&listenerId=$listenerId':''}';
+  static String getUser(String userId, {String? listenerId}) {
+    return '$baseUri/users/getUserProfile?userId=$userId${listenerId != null ? '&listenerId=$listenerId' : ''}';
   }
 
-  static String getAllBank(String userId)
-  {
-
+  static String getAllBank(String userId) {
     return '/users/getAllBankAccountDetailsOfUser?userId=$userId';
   }
 
-  static String getAllTransection(String userId)
-  {
-
+  static String getAllTransection(String userId) {
     return '$baseUri/users/getListTransaction?search=$userId';
   }
-
-
-
-
-
 }

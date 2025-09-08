@@ -8,11 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
-
-
 class SplashScreen extends StatefulWidget {
   final ReceivedAction? action;
-  const SplashScreen({this.action,super.key});
+  const SplashScreen({this.action, super.key});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -24,60 +22,48 @@ class _SplashScreenState extends State<SplashScreen> {
     // TODO: implement initState
     super.initState();
     start();
-
-
   }
 
-  start() async
-  {
-
-    if(widget.action==null) {
+  start() async {
+    if (widget.action == null) {
       print("action null h ab kya kere ");
-
+    } else {
+      print("action null nai h to kya  karna h ");
     }
-    else
-      {
-        print("action null nai h to kya  karna h ");
 
-      }
+    await NotificationService().getNotificationPermission();
+    await getPermmission();
+    Provider.of<ProfileProvider>(
+      context,
+      listen: false,
+    ).checkUserLogIn(context, widget.action);
 
+    final provider = Provider.of<VideoCallProvider>(context, listen: false);
+    await provider.getPermmission();
 
-
-     await NotificationService().getNotificationPermission();
-     await getPermmission();
-    Provider.of<ProfileProvider>(context,listen: false).checkUserLogIn(context,widget.action);
-
-     final provider = Provider.of<VideoCallProvider>(context, listen: false);
-     await provider.getPermmission();
-
-     await addBGListener();
+    await addBGListener();
   }
 
-
-
-  getPermmission()async{
-
-    var p1 = await  Permission.microphone.request();
-    var b1 =  await Permission.bluetoothConnect.request();
-    var b2   =  await Permission.bluetoothScan.request();
+  getPermmission() async {
+    var p1 = await Permission.microphone.request();
+    var b1 = await Permission.bluetoothConnect.request();
+    var b2 = await Permission.bluetoothScan.request();
 
     print("this is permission statuse of \n b1 $b1 \n b2 $b2 \n p1 $p1");
-
   }
 
   @override
   Widget build(BuildContext context) {
-
     //
     return Scaffold(
-
-        body: Center(child: Padding(
+      body: Center(
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 30),
           child: Image.asset("assets/icons/attachLancharIcon.png"),
-        ))
+        ),
+      ),
     );
 
     //
-
   }
 }

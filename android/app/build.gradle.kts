@@ -91,7 +91,7 @@ android {
 
     defaultConfig {
         applicationId = "com.attachchat.app"
-        minSdk = 23
+        minSdk = flutter.minSdkVersion
         targetSdk = 34
         versionCode = flutter.versionCode.toInt()
         versionName = flutter.versionName
@@ -123,8 +123,8 @@ android {
 }
 
 dependencies {
-    implementation("com.google.android.play:core:1.10.3")
-    implementation("com.google.android.play:core-ktx:1.8.1")
+    //implementation("com.google.android.play:core:1.10.3")
+    //implementation("com.google.android.play:core-ktx:1.8.1")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.activity:activity:1.10.1")

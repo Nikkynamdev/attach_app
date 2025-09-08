@@ -25,7 +25,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 import 'package:provider/provider.dart';
-import 'package:no_screenshot/no_screenshot.dart';
 
 class ChatScreen extends StatefulWidget {
   final String? contactId;
@@ -47,15 +46,11 @@ class _ChatScreenState extends State<ChatScreen> {
 
 
 
-  final  noScreenshot = NoScreenshot.instance;
-
   @override
   void dispose() {
-    // TODO: implement dispose
     super.dispose();
-    var p =  Provider.of<ChatProvider>(navigatorKey.currentContext!,listen: false);
+    var p = Provider.of<ChatProvider>(navigatorKey.currentContext!, listen: false);
     p.setOnChatScreen(false);
-    // onScreenShot();
   }
 
 

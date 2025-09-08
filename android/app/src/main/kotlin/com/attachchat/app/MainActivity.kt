@@ -21,10 +21,6 @@
 //    }
 
 
-
-
-
-//
 //    package com.attachchat.app
 //
 //    import android.content.Intent
@@ -58,14 +54,14 @@ package com.attachchat.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.embedding.engine.FlutterEngine
 import android.app.Activity
 
 
-class
-MainActivity: FlutterActivity() {
+class MainActivity: FlutterActivity() {
 
     private val CHANNEL = "com.attachchat.app/call"
     private var methodChannel: MethodChannel? = null
@@ -73,6 +69,9 @@ MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+
+        // Prevent screenshots and screen recording
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         methodChannel?.setMethodCallHandler { call, result ->
             // Handle Flutter calls here
@@ -96,8 +95,6 @@ MainActivity: FlutterActivity() {
             println("📲 App launched via ACTION_SHOW_CALL_SCREEN intent with data: ${intent.extras?.keySet()}")
 
             val data = mapOf("callId" to "12345", "callerName" to "Alice")
-
-
 
             // Use the initialized methodChannel safely
             methodChannel?.invokeMethod("showCallScreen", data)
