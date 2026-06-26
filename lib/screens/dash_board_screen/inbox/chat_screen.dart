@@ -1,33 +1,30 @@
 import 'package:attach/api/local_db.dart';
 import 'package:attach/componant/chat_bubble.dart';
-
 import 'package:attach/componant/online_user_Image_widget.dart';
-
 import 'package:attach/const/app_constante.dart';
-import 'package:attach/dialog/listener_ratting_dailog.dart';
-import 'package:attach/modles/chat_contect_model.dart';
 import 'package:attach/modles/otp_responce.dart';
 import 'package:attach/modles/usertype.dart';
-import 'package:attach/myfile/animated%20dilog.dart';
 import 'package:attach/myfile/myast%20dart%20file.dart';
-
 import 'package:attach/myfile/screen_dimension.dart';
 import 'package:attach/noticiation/notificationService.dart';
 import 'package:attach/other/date_time_manager.dart';
 import 'package:attach/providers/audio%20call%20provider.dart';
-
 import 'package:attach/providers/chatProvider.dart';
 import 'package:attach/providers/chat_screen_message_field.dart';
 import 'package:attach/providers/videoCallProvider.dart';
 import 'package:attach/screens/home_sub_screen/listner_profile_detail_screen.dart';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 import 'package:provider/provider.dart';
 
+import '../../../providers/profileProvider.dart';
+import '../../../providers/selfStoryProvider.dart';
+import '../../storyView/self_story_screen.dart';
+
 class ChatScreen extends StatefulWidget {
   final String? contactId;
+
   const ChatScreen({this.contactId, Key? key}) : super(key: key);
 
   @override
@@ -37,26 +34,117 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
-    var p =  Provider.of<ChatProvider>(context,listen: false);
-    p.setOnChatScreen(true);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final chatProvider = Provider.of<ChatProvider>(context, listen: false);
+      final storyProvider = Provider.of<SelfStoryProvider>(
+        context,
+        listen: false,
+      );
+
+      chatProvider.setOnChatScreen(true);
+
+      // Ensure thread is started with contactId
+      if (widget.contactId != null && chatProvider.threadId == null) {
+        await chatProvider.createThread(context, widget.contactId!);
+      } else if (widget.contactId != null) {
+        await chatProvider.startChat(widget.contactId!);
+      }
+
+      // Wait for user data to be loaded
+      if (chatProvider.user == null) {
+        // Listen for provider updates until user is set
+        bool userLoaded = false;
+        void listener() {
+          if (chatProvider.user != null) {
+            userLoaded = true;
+            storyProvider.currentUserId = chatProvider.user!.id!;
+            storyProvider.init();
+            chatProvider.removeListener(
+              listener,
+            ); // Remove listener to avoid memory leaks
+            setState(() {}); // Update UI if needed
+          }
+        }
+
+        chatProvider.addListener(listener);
+
+        // Fallback: Timeout after 5 seconds to avoid infinite waiting
+        await Future.any([
+          Future.delayed(const Duration(seconds: 5)),
+          Future.doWhile(() async {
+            await Future.delayed(const Duration(milliseconds: 100));
+            return !userLoaded;
+          }),
+        ]);
+
+        if (!userLoaded) {
+          Logger().e("User data not loaded for contactId: ${widget.contactId}");
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to load user data'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      } else {
+        // User is already loaded
+        storyProvider.currentUserId = chatProvider.user!.id!;
+        storyProvider.init();
+      }
+    });
   }
-
-
-
 
   @override
   void dispose() {
     super.dispose();
-    var p = Provider.of<ChatProvider>(navigatorKey.currentContext!, listen: false);
+    var p = Provider.of<ChatProvider>(
+      navigatorKey.currentContext!,
+      listen: false,
+    );
     p.setOnChatScreen(false);
+
+    Provider.of<ProfileProvider>(context, listen: false).getUser(context);
+
+    //dispose story provider
+    var storyProvider = Provider.of<SelfStoryProvider>(
+      navigatorKey.currentContext!,
+      listen: false,
+    );
+    storyProvider.story.clear();
+    storyProvider.dispose();
   }
 
-
   bool _canTap = true;
+  bool _isLoading = false;
 
-
+  void _openStoryView(
+    BuildContext context,
+    SelfStoryProvider storyProvider,
+    String userImage,
+    String userName,
+  ) {
+    if (storyProvider.story.isNotEmpty) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder:
+              (context) => SelfStoryViewPage(
+                comefrom: "user",
+                userImage: userImage,
+                userName: userName,
+              ),
+        ),
+      );
+    } else {
+      // Show error message if no stories available
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No stories available'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,25 +165,55 @@ class _ChatScreenState extends State<ChatScreen> {
               leading: Container(
                 margin: EdgeInsets.only(left: 5),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(100),
-                  onTap: () {
-                    Navigator.pop(context);
-                  },
                   child: Padding(
                     padding: const EdgeInsets.only(left: 6),
                     child: Row(
                       children: [
-                        Icon(Icons.arrow_back),
-                        SizedBox(width: SC.from_width(5)),
-                        SizedBox(
-                          height: SC.from_width(40),
-                          width: SC.from_width(40),
-                          child: OnlineUserImageWidget(
-                            online: false,
-                            image:
-
-                                p.user?.image ??
-                                '',
+                        InkWell(
+                          borderRadius: BorderRadius.circular(100),
+                          onTap: () {
+                            Navigator.pop(context);
+                          },
+                          child: Icon(Icons.arrow_back),
+                        ),
+                        SizedBox(width: SC.from_width(10)),
+                        InkWell(
+                          onTap: () {
+                            if (p.user?.id != null) {
+                              RoutTo(
+                                context,
+                                child:
+                                    (p0, p1) => ListenerProfileDetailScreen(
+                                      id: p.user!.id!,
+                                      cameFromChat: true,
+                                    ),
+                              );
+                            }
+                          },
+                          child: Consumer<SelfStoryProvider>(
+                            builder: (context, storyProvider, child) {
+                              return InkWell(
+                                onTap: () {
+                                  if (storyProvider.story.isNotEmpty) {
+                                    _openStoryView(
+                                      context,
+                                      storyProvider,
+                                      p.user?.image ?? '',
+                                      p.user?.name ?? '',
+                                    );
+                                  }
+                                },
+                                child: SizedBox(
+                                  height: SC.from_width(40),
+                                  width: SC.from_width(40),
+                                  child: OnlineUserImageWidget(
+                                    online: false,
+                                    image: p.user?.image ?? '',
+                                    hasStory: storyProvider.story.isNotEmpty,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -106,10 +224,16 @@ class _ChatScreenState extends State<ChatScreen> {
 
               title: InkWell(
                 onTap: () {
-                 if(p.user?.id!=null)
-                   {
-                     RoutTo(context, child: (p0, p1) => ListenerProfileDetailScreen(id: p.user!.id!,cameFromChat: true,),);
-                   }
+                  if (p.user?.id != null) {
+                    RoutTo(
+                      context,
+                      child:
+                          (p0, p1) => ListenerProfileDetailScreen(
+                            id: p.user!.id!,
+                            cameFromChat: true,
+                          ),
+                    );
+                  }
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
@@ -138,17 +262,12 @@ class _ChatScreenState extends State<ChatScreen> {
                                   ),
                               ],
                             ),
+                            //Text(p.user!.lastSeen.toString()),
                             Text(
-                              '${p.threadId.toString()}',
-                              style: Const.font_400_12(
-                                context,
-                                size: SC.from_width(10),
-                              ),
-                            ),
-                            Text(
+                              // p.user!.online.toString(),
                               (p.user?.online ?? false)
                                   ? 'Online'
-                                  : '${DateTimeManager().formatTime12Hour(p.user?.lastSeen?.add(Duration(minutes: 330)))}',
+                                  : "Last seen${DateTimeManager().formatTime12Hour(p.user?.lastSeen?.add(Duration(hours: 5, minutes: 30)))}",
                               style: Const.font_400_12(
                                 context,
                                 size: SC.from_width(10),
@@ -163,34 +282,30 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
 
               actions: [
-
-
-                if ((DB.curruntUser?.userType == UserType.user || kDebugMode))
+                // Text("${DB.curruntUser?.userType}"),
+                // Text("${UserType.user}"),
+                // Text(kDebugMode.toString()),
+                //if ((DB.curruntUser?.userType == UserType.user || kDebugMode))
+                if ((DB.curruntUser?.userType == UserType.user))
                   Consumer<VideoCallProvider>(
                     builder:
                         (context, videoCall, child) => IconButton(
                           onPressed: () async {
+                            if (_canTap == false) {
+                              return;
+                            } else {
+                              _canTap = false;
+                              var u = User.fromJson(p.user!.toJson());
 
-                            if(_canTap ==false)
-                              {
-                                return ;
-                              }
-                            else
-                              {
-                                _canTap = false;
-                                var u = User.fromJson(p.user!.toJson());
+                              Logger().i(u.toJson());
 
-                                Logger().i(u.toJson());
-
-                                  await videoCall.makeVideoCall(
-                                  context,
-                                  threadId: p.threadId ?? '',
-                                  user: u,
-                                );
-                                  _canTap = true;
-                              }
-
-
+                              await videoCall.makeVideoCall(
+                                context,
+                                threadId: p.threadId ?? '',
+                                user: u,
+                              );
+                              _canTap = true;
+                            }
                           },
                           icon: Image.asset(
                             "assets/icons/inboxpageicons/vid.png",
@@ -201,25 +316,23 @@ class _ChatScreenState extends State<ChatScreen> {
 
                 SizedBox(width: SC.from_width(10)),
 
-                if ((DB.curruntUser?.userType == UserType.user || kDebugMode))
+                // if ((DB.curruntUser?.userType == UserType.user || kDebugMode))
+                if ((DB.curruntUser?.userType == UserType.user))
                   Consumer<AudioCallProvider>(
                     builder:
                         (context, audionCall, child) => IconButton(
                           onPressed: () async {
-                            if(_canTap ==false)
-                              {
-                                return ;
-                              }
-                            else
-                              {
-                                _canTap = false;
-                                await  audionCall.makeAudioCall(
-                                  context,
-                                  user: User.fromJson(p.user!.toJson()),
-                                  threadId: p.threadId ?? '',
-                                );
-                                _canTap = true;
-                              }
+                            if (_canTap == false) {
+                              return;
+                            } else {
+                              _canTap = false;
+                              await audionCall.makeAudioCall(
+                                context,
+                                user: User.fromJson(p.user!.toJson()),
+                                threadId: p.threadId ?? '',
+                              );
+                              _canTap = true;
+                            }
                           },
                           color: Const.yellow,
                           icon: Image.asset(
@@ -237,17 +350,6 @@ class _ChatScreenState extends State<ChatScreen> {
               children: [
                 Column(
                   children: [
-                    if (kDebugMode)
-                      Column(
-                        children: [
-                          Text("${p.message.length}"),
-                          Text("${p.userIsTyping}"),
-                          Text("${p.threadId}"),
-                          Text('${p.user?.toJson()}'),
-                          // Text("${p.user?.toJson()}"),
-                        ],
-                      ),
-
                     Expanded(
                       child:
                           (p.loading)
@@ -263,8 +365,12 @@ class _ChatScreenState extends State<ChatScreen> {
 
                                   if (p.message.isNotEmpty)
                                     for (var m in p.message)
-                                      ChatBubble(key: ValueKey(m.id), message: m),
-                                  if (p.message.isEmpty) _SafeConversationCard(),
+                                      ChatBubble(
+                                        key: ValueKey(m.id),
+                                        message: m,
+                                      ),
+                                  if (p.message.isEmpty)
+                                    _SafeConversationCard(),
                                 ],
                               ),
                     ),
@@ -275,45 +381,64 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
 
                 //
-
-                if(DB.curruntUser?.userType==UserType.user&&p.sessionId!=""&&p.sessionId!=null)
+                if (DB.curruntUser?.userType == UserType.user &&
+                    p.sessionId != "" &&
+                    p.sessionId != null)
                   Positioned(
-                  top: 10,
-                  right: 14,
-                  child: Ink(
-                    decoration: BoxDecoration(
-                      color: Const.primeColor,
-                      boxShadow: [
-                        BoxShadow(
-                          // color: Const.yellow,
-                          color: Colors.white,
-                          blurRadius: 1
-                        )
-                      ],
-                      borderRadius: BorderRadius.all(Radius.circular(100)),
-                    ),
+                    top: 10,
+                    right: 14,
                     child: InkWell(
-                      borderRadius:BorderRadius.all( Radius.circular(100)) ,
-                      onTap: () async{
-                        if(_canTap)
-                          {
-                            _canTap = false;
-                               await  p.endSession(context);
+                      borderRadius: BorderRadius.all(Radius.circular(100)),
+                      onTap: () async {
+                        if (_canTap && !_isLoading) {
+                          setState(() => _isLoading = true);
+                          _canTap = false;
 
-                               _canTap = true;
+                          await p.endSession(context);
 
-                          }
-                    }, child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 5,vertical: 5),
-                      child: Row(
-                        children: [
-                          Icon(Icons.stop_rounded,color: Colors.white,),
-                          Text("Stop Session",style: Const.font_400_12(context),),
-                        ],
+                          _canTap = true;
+                          setState(() => _isLoading = false);
+                        }
+                      },
+
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 5,
+                        ),
+                        child: Container(
+                          padding: EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            color: Colors.black,
+                            border: Border.all(color: Colors.grey),
+                          ),
+                          child: Row(
+                            children: [
+                              _isLoading
+                                  ? SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                  : Icon(
+                                    Icons.stop_rounded,
+                                    color: Colors.white,
+                                  ),
+                              SizedBox(width: 5),
+                              Text(
+                                "Stop Session",
+                                style: Const.font_400_12(context),
+                              ),
+                              SizedBox(width: 2),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -329,19 +454,23 @@ class _SafeConversationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: EdgeInsets.zero,
+      margin: EdgeInsets.only(top: 30),
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
-        padding:  EdgeInsets.all(SC.from_width(16)),
+        padding: EdgeInsets.all(SC.from_width(16)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // Title Row
-             Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.shield, color: Colors.green, size: SC.from_width(24)),
+                Icon(
+                  Icons.shield,
+                  color: Colors.green,
+                  size: SC.from_width(24),
+                ),
                 SizedBox(width: SC.from_width(8)),
                 Expanded(
                   child: Text(

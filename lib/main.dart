@@ -1,6 +1,7 @@
 import 'package:attach/const/app_constante.dart';
+import 'dart:convert';
+import 'dart:io';
 import 'package:attach/firebase_options.dart';
-
 import 'package:attach/myfile/screen_dimension.dart';
 import 'package:attach/noticiation/notification%20action%20handler.dart';
 import 'package:attach/noticiation/notificationService.dart';
@@ -8,7 +9,6 @@ import 'package:attach/noticiation/notificationservice/backgoundNotification%20h
 import 'package:attach/providers/anylistics_provider.dart';
 import 'package:attach/providers/appLifesycalProvider.dart';
 import 'package:attach/providers/audio%20call%20provider.dart';
-
 import 'package:attach/providers/auth_provider.dart';
 import 'package:attach/providers/bank_account_provider.dart';
 import 'package:attach/providers/become_listener_provider.dart';
@@ -18,6 +18,12 @@ import 'package:attach/providers/chatProvider.dart';
 import 'package:attach/providers/home_provider.dart';
 import 'package:attach/providers/home_provider_1.dart';
 import 'package:attach/providers/language_provider.dart';
+import 'package:attach/screens/dash_board_screen/inbox/inbox_screen.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
+import 'package:flutter_callkit_incoming/entities/call_event.dart';
+import 'package:attach/modles/otp_responce.dart';
+import 'package:attach/modles/custom_calls_info.dart';
+import 'package:attach/api/local_db.dart';
 import 'package:attach/providers/listener_filer_provider.dart';
 import 'package:attach/providers/listner_profile_detail_provider.dart';
 import 'package:attach/providers/notification_provider.dart';
@@ -27,35 +33,53 @@ import 'package:attach/providers/story_provider.dart';
 import 'package:attach/providers/transection_history_provider.dart';
 import 'package:attach/providers/videoCallProvider.dart';
 import 'package:attach/screens/dash_board_screen/Home/home_screen.dart';
-
 import 'package:attach/screens/splash_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-
 import 'package:provider/provider.dart';
 
 Future<void> waitForContext() async {
   while (navigatorKey.currentState == null ||
       !navigatorKey.currentState!.mounted) {
-    print("⏳ Waiting for context...");
-    await Future.delayed(Duration(milliseconds: 200)); // Wait and recheck
+    await Future.delayed(Duration(milliseconds: 200));
   }
-  print("✅ Context is now ready!");
 }
 
 // Screenshot prevention is now handled natively in MainActivity.kt
 // using FLAG_SECURE which is more reliable and doesn't require platform channels
+
 offScreenShot() async {
-  // No-op as we're handling this natively
   print("Screenshot prevention enabled natively");
+}
+
+class _DevHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    final client = super.createHttpClient(context);
+    client.badCertificateCallback = (
+      X509Certificate cert,
+      String host,
+      int port,
+    ) {
+      // Allow only the known dev API host to bypass certificate checks in debug.
+      return host == 'api.attachapp.in';
+    };
+    return client;
+  }
 }
 
 void main() async {
   await WidgetsFlutterBinding.ensureInitialized();
+
+  // Debug-only SSL override to unblock development if the server cert/hostname mismatches.
+  if (kDebugMode) {
+    HttpOverrides.global = _DevHttpOverrides();
+  }
 
   await offScreenShot();
 
@@ -70,15 +94,14 @@ void main() async {
 
   callChannel.setMethodCallHandler((call) async {
     if (call.method == "showCallScreen") {
+      print("chatscreenddddd");
       final data = call.arguments;
       print("this is call argumant comming from nativ code $data");
-
-      // await waitForContext();
 
       // Navigate to your call screen
       navigatorKey.currentState?.push(
         MaterialPageRoute(
-          builder: (_) => HomeScreen(), // your custom screen
+          builder: (_) => InboxScreen(), // your custom screen
         ),
       );
     }
@@ -86,21 +109,62 @@ void main() async {
 
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
-  print("Getting init action ....");
   ReceivedAction? initTaction =
       await AwesomeNotifications().getInitialNotificationAction();
 
-  print("d $initTaction");
-
-  //
-
   await AwesomeNotifications().setListeners(
     onActionReceivedMethod: notificationActionHandler,
-
     onDismissActionReceivedMethod: (d) async {
+      print("User tapped the notification");
+
       print("onDismissActionReceivedMethod $d");
     },
   );
+
+  // App-level CallKit listener: save accept event for SplashScreen to route
+  FlutterCallkitIncoming.onEvent.listen((event) async {
+    try {
+      if (event?.event == Event.actionCallAccept) {
+        final dynamic extra = event?.body['extra'];
+        if (extra is Map) {
+          final rawUser = extra['user'];
+          User parsedUser;
+          try {
+            if (rawUser == null) {
+              parsedUser = User();
+            } else if (rawUser is String) {
+              parsedUser = User.fromJson(jsonDecode(rawUser));
+            } else if (rawUser is Map<String, dynamic>) {
+              parsedUser = User.fromJson(rawUser);
+            } else {
+              parsedUser = User.fromJson(Map<String, dynamic>.from(rawUser));
+            }
+          } catch (_) {
+            parsedUser = User();
+          }
+
+          final ch =
+              event?.body['android']?['incomingCallNotificationChannelName'];
+          final type =
+              (extra['callType'] ?? extra['type'] ?? '')
+                  .toString()
+                  .toUpperCase();
+          final isVideo = ch == 'VIDEO_CALL_CHANNEL' || type == 'VIDEO';
+
+          final callEvent = MyCallEvent(
+            eventName:
+                isVideo
+                    ? CustomCallEventName.videoCallPicked
+                    : CustomCallEventName.audioCallPicked,
+            callId: (extra['callId'] ?? '').toString(),
+            user: parsedUser,
+            threadId: (extra['threadId'] ?? '').toString(),
+          );
+          await DB().saveCallEvent(callEvent);
+        }
+      }
+    } catch (_) {}
+  });
 
   runApp(
     MultiProvider(
@@ -142,40 +206,31 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     SC.getScreen(context);
-
+    //notification comment
+    // NotificationService().initChannel();
+    NotificationService().initialize(context);
     return GetMaterialApp(
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
-      title: 'Flutter Demo',
-
+      title: 'Attach',
       builder: (context, child) {
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
           child: child!,
         );
       },
-
-      // routes: {
-      //   '/incoming_call':(context)=>IncomingCallScreen(
-      //   )
-      // },
       theme: ThemeData(
         colorScheme: ColorScheme.dark(
           primary: Const.primeColor,
           onPrimary: Colors.white,
         ),
-
         indicatorColor: Colors.white,
-
         datePickerTheme: DatePickerThemeData(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
             side: BorderSide(color: Colors.white),
           ),
-
           backgroundColor: Const.primeColor,
-
-          // dayForegroundColor: WidgetStateColor.resolveWith((states) => Colors.white,),
           cancelButtonStyle: ButtonStyle(
             foregroundColor: WidgetStateColor.resolveWith(
               (states) => Const.yellow,
@@ -184,7 +239,6 @@ class MyApp extends StatelessWidget {
               (states) => Const.font_700_14(context),
             ),
           ),
-
           confirmButtonStyle: ButtonStyle(
             foregroundColor: WidgetStateColor.resolveWith(
               (states) => Const.yellow,
@@ -193,7 +247,6 @@ class MyApp extends StatelessWidget {
               (states) => Const.font_700_14(context),
             ),
           ),
-
           todayForegroundColor: WidgetStateColor.resolveWith(
             (states) => Colors.white,
           ),
@@ -262,7 +315,6 @@ class MyApp extends StatelessWidget {
         ),
 
         listTileTheme: ListTileThemeData(
-          // minTileHeight: SC.from_width(48),
           titleTextStyle: Const.font_500_14(context),
         ),
 

@@ -18,18 +18,21 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/selfStoryProvider.dart';
+
 class ListenerProfileDetailScreen extends StatefulWidget {
   final Map? data;
   final String? heroTag;
   final String id;
   final bool cameFromChat;
-  const ListenerProfileDetailScreen({
 
+  const ListenerProfileDetailScreen({
     this.data,
     this.heroTag,
     required this.id,
     this.cameFromChat = false,
-    super.key});
+    super.key,
+  });
 
   @override
   State<ListenerProfileDetailScreen> createState() =>
@@ -49,8 +52,6 @@ class _ListenerProfileDetailScreenState
     ).getDetail(context, widget.id ?? '');
   }
 
-
-
   bool _canTap = true;
 
   @override
@@ -58,7 +59,6 @@ class _ListenerProfileDetailScreenState
     return Consumer<ListenerProfileDetailProvider>(
       builder:
           (context, p, child) => WillPopScope(
-
             onWillPop: () async {
               p.clear();
               return true;
@@ -67,71 +67,135 @@ class _ListenerProfileDetailScreenState
             child: Scaffold(
               appBar: AppBar(
                 actions: [
-                  //
-                  if ((p.detail?.setAvailability?.videoCall ?? false)&& DB.curruntUser?.userType==UserType.user)
-                    IconButton(
-                      onPressed: () async{
-                if(_canTap){
-                  _canTap = false;
-                  if (kDebugMode) {
-                    setState(() {
-
-                    });
-                  }
-                  await Provider.of<VideoCallProvider>(
-                    context,
-                    listen: false,
-                  ).createThread(context, p.detail!);
-
-                  _canTap = true;
-                  if (kDebugMode) {
-                    setState(() {
-
-                    });
-                  }
-
-                }
-                      },
-                      icon: Image.asset(
-                        "assets/icons/inboxpageicons/vid.png",
-                        width: SC.from_width(30),
+                  // VIDEO CALL BUTTON WITH SHIMMER
+                  p.loading
+                      ? CustomShimmer(
+                    loading: true,
+                    child: Container(
+                      width: SC.from_width(30),
+                      height: SC.from_width(30),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(6),
                       ),
                     ),
+                  )
+                      : ((p.detail?.setAvailability?.videoCall ?? false) &&
+                      DB.curruntUser?.userType == UserType.user)
+                      ? IconButton(
+                    onPressed: () async {
+                      if (_canTap) {
+                        _canTap = false;
+                        if (kDebugMode) {
+                          setState(() {});
+                        }
+                        await Provider.of<VideoCallProvider>(
+                          context,
+                          listen: false,
+                        ).createThread(context, p.detail!);
+
+                        _canTap = true;
+                        if (kDebugMode) {
+                          setState(() {});
+                        }
+                      }
+                    },
+                    icon: Image.asset(
+                      "assets/icons/inboxpageicons/vid.png",
+                      width: SC.from_width(30),
+                    ),
+                  )
+                      : IconButton(
+                    onPressed: () async {
+                      if (_canTap) {
+                        _canTap = false;
+                        if (kDebugMode) {
+                          setState(() {});
+                        }
+                        await Provider.of<VideoCallProvider>(
+                          context,
+                          listen: false,
+                        ).createThread(context, p.detail!);
+
+                        _canTap = true;
+                        if (kDebugMode) {
+                          setState(() {});
+                        }
+                      }
+                    },
+                    icon: Image.asset(
+                      "assets/icons/inboxpageicons/vid.png",
+                      width: SC.from_width(30),
+                      color: Colors.red,
+                    ),
+                  ),
+
+
                   SizedBox(width: SC.from_width(10)),
 
                   ///
-                  if ((p.detail?.setAvailability?.audioCall ?? false) && DB.curruntUser?.userType==UserType.user)
-                    IconButton(
-                      onPressed: () async{
-                        if(_canTap){
-                          _canTap = false;
-                          if (kDebugMode) {
-                            setState(() {
-
-                            });
-                          }
-                          await Provider.of<AudioCallProvider>(
-                            context,
-                            listen: false,
-                          ).createThread(context, p.detail!);
-                          _canTap = true;
-
-                          if (kDebugMode) {
-                            setState(() {
-
-                            });
-                          }
-                        }
-                      },
-                      icon: Image.asset(
-                        "assets/icons/inboxpageicons/aud.png",
-                        width: SC.from_width(25),
+                  // AUDIO CALL WITH SHIMMER
+                  p.loading
+                      ? CustomShimmer(
+                    loading: true,
+                    child: Container(
+                      width: SC.from_width(25),
+                      height: SC.from_width(25),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(6),
                       ),
                     ),
+                  )
+                      : ((p.detail?.setAvailability?.audioCall ?? false) &&
+                      DB.curruntUser?.userType == UserType.user)
+                      ? IconButton(
+                    onPressed: () async {
+                      if (_canTap) {
+                        _canTap = false;
+                        if (kDebugMode) setState(() {});
+
+                        await Provider.of<AudioCallProvider>(
+                          context,
+                          listen: false,
+                        ).createThread(context, p.detail!);
+
+                        _canTap = true;
+                        if (kDebugMode) setState(() {});
+                      }
+                    },
+                    icon: Image.asset(
+                      "assets/icons/inboxpageicons/aud.png",
+                      width: SC.from_width(25),
+                    ),
+                  )
+                      : IconButton(
+                    onPressed: () async {
+                      if (_canTap) {
+                        _canTap = false;
+                        if (kDebugMode) setState(() {});
+
+                        await Provider.of<AudioCallProvider>(
+                          context,
+                          listen: false,
+                        ).createThread(context, p.detail!);
+
+                        _canTap = true;
+                        if (kDebugMode) setState(() {});
+                      }
+                    },
+                    icon: Image.asset(
+                      "assets/icons/inboxpageicons/aud.png",
+                      width: SC.from_width(25),
+                      color: Colors.red, // red when not available
+                    ),
+                  ),
+
                   SizedBox(width: SC.from_width(5)),
 
-                  if(kDebugMode)
-                    Text(_canTap.toString()),
+
+                  // if(kDebugMode)
+                  //   Text(_canTap.toString()),
 
                   // IconButton(onPressed: (){}, icon: Icon(Icons.more_vert,size: SC.from_width(30),)) ,
                 ],
@@ -140,11 +204,14 @@ class _ListenerProfileDetailScreenState
               body: ListView(
                 padding: EdgeInsets.symmetric(horizontal: 14),
                 children: [
-
-
                   CustomShimmer(
-                   loading:  p.loading,
-                      child: ProfileView(data: widget.data, listener:p.detail,heroTag: widget.heroTag??'',)),
+                    loading: p.loading,
+                    child: ProfileView(
+                      data: widget.data,
+                      listener: p.detail,
+                      heroTag: widget.heroTag ?? '',
+                    ),
+                  ),
 
                   SizedBox(height: SC.from_width(17)),
 
@@ -227,33 +294,26 @@ class _ListenerProfileDetailScreenState
 
                                 Expanded(
                                   child: GestureDetector(
-                                    onTap: () async{
-                                      if(_canTap){
+                                    onTap: () async {
+                                      if (_canTap) {
                                         _canTap = false;
                                         if (kDebugMode) {
-                                          setState(() {
-
-                                          });
+                                          setState(() {});
                                         }
-                                        if(widget.cameFromChat)
-                                          {
-                                            Navigator.pop(context);
-                                          }
-                                        else
-                                          {
-                                            await  Provider.of<ChatProvider>(
-                                              context,
-                                              listen: false,
-                                            ).createThread(
-                                              context,
-                                              p.detail?.id ?? '',
-                                            );
-                                          }
+                                        if (widget.cameFromChat) {
+                                          Navigator.pop(context);
+                                        } else {
+                                          await Provider.of<ChatProvider>(
+                                            context,
+                                            listen: false,
+                                          ).createThread(
+                                            context,
+                                            p.detail?.id ?? '',
+                                          );
+                                        }
                                         _canTap = true;
                                         if (kDebugMode) {
-                                          setState(() {
-
-                                          });
+                                          setState(() {});
                                         }
                                       }
                                     },
@@ -351,7 +411,7 @@ class _ListenerProfileDetailScreenState
                               ],
                             ),
                           ),
-                          SizedBox(height: SC.from_width(5 )),
+                          SizedBox(height: SC.from_width(5)),
 
                           Align(
                             alignment: Alignment.centerLeft,
@@ -385,13 +445,11 @@ class _ListenerProfileDetailScreenState
                                     ),
                                   ),
                                 ),
-
-
                               ],
                             ),
                           ),
 
-                          SizedBox(height: SC.from_width(5 )),
+                          SizedBox(height: SC.from_width(5)),
 
                           Row(
                             children: [
@@ -420,19 +478,11 @@ class _ListenerProfileDetailScreenState
                               ),
                             ],
                           ),
-
                         ],
                       ),
                     ),
                   ),
                   SizedBox(height: SC.from_width(20)),
-
-
-                  ProfileListTile(
-                    title: "Ab",
-                    subTitle:  "this is all about me",
-                    icon: "assets/icons/home_icon/solar_user-group-bold.png",
-                  ),
 
                   CustomShimmer(
                     loading: p.loading,

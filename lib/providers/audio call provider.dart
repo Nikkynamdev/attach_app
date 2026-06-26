@@ -1,5 +1,3 @@
-
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
@@ -17,12 +15,15 @@ import 'package:attach/myfile/myast%20dart%20file.dart';
 import 'package:attach/noticiation/notificationService.dart';
 import 'package:attach/providers/call_kit_mennager.dart';
 import 'package:attach/providers/my_hleper.dart';
+import 'package:attach/screens/dash_board_screen/dash_board_screen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:logger/logger.dart';
 import 'package:http/http.dart' as http;
+import 'package:just_audio/just_audio.dart';
 
-class AudioCallProvider with ChangeNotifier{
-
+class AudioCallProvider with ChangeNotifier {
+  final player = AudioPlayer();
+  bool _isRingbackPlaying = false;
 
   final _appId = "72c9b3e1ba214cd184491351a6767ea5";
   bool _onOutGoingScreen = false;
@@ -46,129 +47,139 @@ class AudioCallProvider with ChangeNotifier{
   bool get isSpeakerOn => _isSpeakerOn;
   bool get isMicMuted => _isMicMuted;
 
-
   updateOutGoingCallScreen(bool b) {
-
-    if(b)
-      {
-        log("Entero on Otgoing Call Screen");
-      }
-    else
-    {
-      log("Leave on Otgoing Call Screen");
+    if (b) {
+      log("Enter Outgoing Call Screen");
+    } else {
+      log("Leave Outgoing Call Screen");
     }
-
-    _onOutGoingScreen=b;
+    _onOutGoingScreen = b;
   }
 
   updateOnCallScreen(bool b) {
-    if(b)
-    {
-      log("Entero on Call Screen");
+    if (b) {
+      log("Enter Call Screen");
+    } else {
+      log("Leave Call Screen");
     }
-    else
-    {
-      log("Leave on Call Screen");
-    }
-    _onCallScreen=b;
+    _onCallScreen = b;
   }
 
-
-  destroyEngine({bool? release = false}) async
-  {
-
+  destroyEngine({bool? release = false}) async {
     await _engine?.leaveChannel();
     await _engine?.stopPreview();
     await _engine?.release();
     _engine = null;
-
-
   }
-
-
-
 
   setChannels({
     required User u,
     required String channel,
     required String callId,
-})
-  {
+  }) {
     _user = u;
     _channel = channel;
     _callId = callId;
   }
 
-
-  // startAudioCall(BuildContext context)
-  // {
-  //   RoutTo(context, child: (p0, p1) => OutgoingVideoCallScreen(user: DB.curruntUser!, threadId: "threadId", callId: "callId"));
-  // }
-
   Future<void> toggleSpeaker() async {
     _isSpeakerOn = !_isSpeakerOn;
-    await _engine?.setEnableSpeakerphone(isSpeakerOn);
+    await _engine?.setEnableSpeakerphone(_isSpeakerOn);
     notifyListeners();
   }
-
 
   Future<void> toggleMic() async {
     _isMicMuted = !_isMicMuted;
-    await _engine?.muteLocalAudioStream(isMicMuted);
+    await _engine?.muteLocalAudioStream(_isMicMuted);
     notifyListeners();
   }
 
-  startTimer()
-  {
-    _timer = Timer(Duration(seconds: 35), (){
-
+  startTimer() {
+    _timer = Timer(Duration(seconds: 35), () {
       CallsApi().updateCall(
-          callId: _callId??'',
-          status: "MISSED",
-          callEndedById: _user?.id
+        callId: _callId ?? '',
+        status: "MISSED",
+        callEndedById: _user?.id,
       );
-      if(_onOutGoingScreen)
-        {
-          navigatorKey.currentState?.pop();
-        }
+      if (_onOutGoingScreen) {
+        navigatorKey.currentState?.pop();
+      }
+      stopRingbackTone();
     });
   }
 
-  stopTimer()
-  {
+  stopTimer() {
     _timer?.cancel();
     _timer = null;
   }
 
-  makeAudioCall(BuildContext context,{
-    required User user,
-    required String threadId,
-  }) async
-  {
+  /// 🔊 Start playing ringback tone
+  Future<void> startRingbackTone() async {
+    try {
+      if (_isRingbackPlaying) return;
 
+      await player.setAsset('assets/Mp3/uk_ringback_30s.mp3');
+      await player.play();
+      _isRingbackPlaying = true;
+    } catch (e) {
+      log("Error playing ringback tone: $e");
+      _isRingbackPlaying = false;
+    }
+  }
+
+  /// 🔇 Stop ringback tone
+  Future<void> stopRingbackTone() async {
+    try {
+      await player.stop();
+      _isRingbackPlaying = false;
+    } catch (e) {
+      log("Error stopping ringback tone: $e");
+    }
+  }
+
+  makeAudioCall(
+      BuildContext context, {
+        required User user,
+        required String threadId,
+      }) async {
     var resp = await CallsApi().createCall(
-        listenerId: user.id??'',
-        threadId: threadId??'',
-        callType: 'AUDIO',
+      listenerId: user.id ?? '',
+      threadId: threadId ?? '',
+      callType: 'AUDIO',
     );
 
-
-
-    switch(resp.statusCode)
-    {
-
+    switch (resp.statusCode) {
       case 201:
-
         var d = jsonDecode(resp.body);
-         RoutTo(context, child: (p0, p1) => OutgoingAudiolCallScreen(callId: d['data']['_id'],threadId: threadId,user:user));
+
+        // 🔊 Play ringback tone when call starts
+
+
+        RoutTo(
+          context,
+          child: (p0, p1) => OutgoingAudiolCallScreen(
+            callId: d['data']['_id'],
+            threadId: threadId,
+            user: user,
+          ),
+        );
+        await startRingbackTone();
         break;
 
       case 400:
-        MyHelper.snakeBar(context,title: 'Can,t make call',message: '${jsonDecode(resp.body)['message']}',type: SnakeBarType.error);
+        MyHelper.snakeBar(
+            context,
+            title: 'Can’t make call',
+            message: '${jsonDecode(resp.body)['message']}',
+            type: SnakeBarType.error);
         break;
 
       case 403:
-        MyHelper.snakeBar(context,title: 'Denied',message: '${jsonDecode(resp.body)['message']}',type: SnakeBarType.error);
+        MyHelper.snakeBar(
+            context,
+            title: 'Denied',
+            message: '${jsonDecode(resp.body)['message']}',
+            type: SnakeBarType.error);
         break;
 
       case 401:
@@ -180,76 +191,60 @@ class AudioCallProvider with ChangeNotifier{
         break;
 
       default:
-        MyHelper.serverError(context, '${resp.statusCode}\n${resp.body}',title: 'Exception');
+        MyHelper.serverError(context, '${resp.statusCode}\n${resp.body}',
+            title: 'Exception');
         break;
-
     }
-
-
-
-
   }
-
 
   joinCall({
     required User u,
     required String threadId,
     required String callId,
-  })
-  {
+  }) async {
+    setChannels(u: u, channel: threadId, callId: callId);
 
-    setChannels(u: u, channel: threadId , callId: callId);
 
-    RoutTo(navigatorKey.currentContext!, child:(p0, p1) => AudioCallScreen(user: u, threadId: threadId, callId: callId),);
-
+    RoutTo(
+      navigatorKey.currentContext!,
+      child: (p0, p1) =>
+          AudioCallScreen(user: u, threadId: threadId, callId: callId),
+    );
   }
 
-
-
-
-
-  _initRtc() async
-  {
+  _initRtc() async {
     _engine = createAgoraRtcEngine();
 
     await _engine?.initialize(RtcEngineContext(
       appId: _appId,
       channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
-
     ));
 
     _init = true;
-
     notifyListeners();
   }
 
-
-
-  _registerEventHandler() async
-  {
-
-    if(_init)
-    {
+  _registerEventHandler() async {
+    if (_init) {
       _engine?.registerEventHandler(RtcEngineEventHandler(
-
-          onJoinChannelSuccess: _onJoinChannelSuccess,
-          onUserJoined: _onUserJoined,
-          onUserOffline:_onUserOffline,
-          onTokenPrivilegeWillExpire:_onTokenPrivilegeWillExpire
-
+        onJoinChannelSuccess: _onJoinChannelSuccess,
+        onUserJoined: _onUserJoined,
+        onUserOffline: _onUserOffline,
+        onTokenPrivilegeWillExpire: _onTokenPrivilegeWillExpire,
       ));
       _listnersSet = true;
-
       notifyListeners();
     }
   }
 
-  _onJoinChannelSuccess(RtcConnection connection,int elapsed) async
-  {
-    print("On join Chennel Sucksess");
+  _onJoinChannelSuccess(RtcConnection connection, int elapsed) async {
+    print("On join Channel Success");
     _localUserJoined = true;
 
-    // await _engine?.setEnableSpeakerphone(false);
+
+    // await CallsApi().updateCall(
+    //     callId: callId, status: "ANSWERED", recordingUrl: "");
+
     Future.delayed(Duration(milliseconds: 300), () async {
       _isSpeakerOn = false;
       await _engine?.setEnableSpeakerphone(false);
@@ -260,111 +255,90 @@ class AudioCallProvider with ChangeNotifier{
     notifyListeners();
   }
 
+  void _onUserJoined(RtcConnection connection, int remotId, int elapsed) {
+    print("User joined");
+    _remoteUid = remotId;
 
-  void _onUserJoined(RtcConnection connection, int remotId, int elapsed)
-  {
-    print("User join ");
-    _remoteUid =remotId;
+    // 🔇 Stop ringback tone once remote picks up
+    stopRingbackTone();
+
     notifyListeners();
   }
 
-  void _onUserOffline(RtcConnection connection, int remoteUid,
-      UserOfflineReasonType reason) {
+  Future<void> _onUserOffline(
+      RtcConnection connection, int remoteUid, UserOfflineReasonType reason) async {
     debugPrint("remote user $remoteUid left channel");
     _remoteUid = null;
-   if(navigatorKey.currentContext!=null)
-     {
-       if(_onCallScreen)
-       {
-         _onCallScreen  = false;
-         navigatorKey.currentState?.pop();
-       }
-       if(_onOutGoingScreen)
-       {
-         _onOutGoingScreen = false;
-         navigatorKey.currentState?.pop();
-       }
-     }
-    notifyListeners();
 
+    // 🔇 Stop ringback tone if still playing
+    stopRingbackTone();
+
+
+
+    if (navigatorKey.currentContext != null) {
+      _onCallScreen = false;
+      _onOutGoingScreen = false;
+      // Replace stack to avoid blank screen when call screen was first route
+      ReplaceAll(
+        navigatorKey.currentContext!,
+        child: (p0, p1) => DashBoardScreen(),
+      );
+    }
+    notifyListeners();
   }
 
-
-
-  void _onTokenPrivilegeWillExpire (RtcConnection connection, String token) {
-    if(navigatorKey.currentContext!=null)
-      {
-        MyHelper.serverError(navigatorKey.currentContext!,'[onTokenPrivilegeWillExpire] connection: ${connection.toJson()}, token: $token');
-      }
+  void _onTokenPrivilegeWillExpire(RtcConnection connection, String token) {
+    if (navigatorKey.currentContext != null) {
+      MyHelper.serverError(navigatorKey.currentContext!,
+          '[onTokenPrivilegeWillExpire] connection: ${connection.toJson()}, token: $token');
+    }
     debugPrint(
         '[onTokenPrivilegeWillExpire] connection: ${connection.toJson()}, token: $token');
   }
 
-  _getToken() async
-  {
-    var resp =  await http.post(Uri.parse("${PathApi.baseUri}/generateToken"),
-        headers:{
+  _getToken() async {
+    var resp = await http.post(Uri.parse("${PathApi.baseUri}/generateToken"),
+        headers: {
           'Content-Type': 'application/json',
         },
-        body: jsonEncode( {
-          "channelName":_channel,
-          "uid":"0",
+        body: jsonEncode({
+          "channelName": _channel,
+          "uid": "0",
         }));
     print("${resp.statusCode}\n${resp.body}");
-    switch(resp.statusCode)
-    {
+    switch (resp.statusCode) {
       case 200:
         var d = jsonDecode(resp.body);
-
-        _token =d['token'];
+        _token = d['token'];
         break;
-
     }
   }
 
-
-  _join() async
-  {
-
-
+  _join() async {
     await _getToken();
-    if(_token!=null)
-    {
+    if (_token != null) {
       await _engine?.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
-      // await  _engine?.setEnableSpeakerphone(_isSpeakerOn);
-      // await _engine?.enableVideo();
-      // await _engine?.startPreview();
 
-
-      if(_token!=null)
-      {
+      if (_token != null) {
         await _engine?.joinChannel(
           token: _token!,
-          channelId: _channel??'',
+          channelId: _channel ?? '',
           uid: 0,
           options: const ChannelMediaOptions(),
         );
       }
     }
-
   }
 
-
-  audionCallStart() async
-  {
-    if(_init==false)
-      {
-        await _initRtc();
-        await _registerEventHandler();
-        await _join();
-        // await _engine?.setEnableSpeakerphone(_isSpeakerOn);
-      }
+  audionCallStart() async {
+    if (_init == false) {
+      await _initRtc();
+      await _registerEventHandler();
+      await _join();
+    }
   }
 
-
-
-  leaveCall({bool update = false}) async
-  {
+  leaveCall({bool update = false}) async {
     _init = false;
     await _engine?.leaveChannel();
     await _engine?.stopPreview();
@@ -373,12 +347,18 @@ class AudioCallProvider with ChangeNotifier{
     _token = null;
     _isMicMuted = false;
     _isSpeakerOn = false;
+
+    // 🔇 Stop ringback tone on leave
+    await stopRingbackTone();
+
     notifyListeners();
-    CallKitManager().callEnd(_callId??'');
-    if(update)
-    {
-      Logger().i("Updatiing user");
-      CallsApi().updateCall(callId: _callId??'', status: "COMPLETE",callEndedById: DB.curruntUser?.id);
+    CallKitManager().callEnd(_callId ?? '');
+    if (update) {
+      Logger().i("Updating user");
+      CallsApi().updateCall(
+          callId: _callId ?? '',
+          status: "COMPLETE",
+          callEndedById: DB.curruntUser?.id);
     }
 
     _user = null;
@@ -388,14 +368,19 @@ class AudioCallProvider with ChangeNotifier{
     await _engine?.release();
     _engine = null;
     stopTimer();
-
   }
 
+  // Add dispose method
+  @override
+  void dispose() {
+    stopRingbackTone();
+    player.dispose();
+    _timer?.cancel();
+    super.dispose();
+  }
 
-
-  createThread(BuildContext context, User userId) async
-  {
-    var resp = await ListenerApi().createThread(userId.id??'');
+  createThread(BuildContext context, User userId) async {
+    var resp = await ListenerApi().createThread(userId.id ?? '');
 
     switch (resp.statusCode) {
       case 201:
@@ -439,6 +424,4 @@ class AudioCallProvider with ChangeNotifier{
         break;
     }
   }
-
-
 }

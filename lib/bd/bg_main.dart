@@ -53,7 +53,7 @@ Future<void> initBgService() async {
         playSound: false,
         enableVibration: false,
         locked: true,
-        importance: NotificationImportance.Min,
+        importance: NotificationImportance.Low,
         onlyAlertOnce: true,
         channelShowBadge: false,
       )
@@ -72,8 +72,8 @@ Future<void> initBgService() async {
       isForegroundMode: true,
       autoStart: true,
       notificationChannelId: channelId,
-      initialNotificationTitle: '',
-      initialNotificationContent: '',
+      initialNotificationTitle: 'Attach is running',
+      initialNotificationContent: 'You are available for calls',
       foregroundServiceNotificationId: 77470,
 
     ),

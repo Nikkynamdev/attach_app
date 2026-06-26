@@ -13,9 +13,11 @@ class ProfileAvtar extends StatelessWidget {
   final  String? image;
   final ImageType? imageType;
   final String? gender;
+  final bool? hasStory;
   const ProfileAvtar({
     required this.imageType,
     this.gender,
+    this.hasStory,
     required this.image,super.key});
 
   @override

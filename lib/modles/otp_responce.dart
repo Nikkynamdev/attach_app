@@ -76,7 +76,8 @@ class User {
   bool? isBellOn;
   String? becomeAListenerForm;
   int? sessionChargeChat;
-  String? status;  // ["PENDING", "REJECTED", "APPROVED"]
+  String? status; // ["PENDING", "REJECTED", "APPROVED"]
+  bool? haveStory;
   String? kycStatus;  // ["PENDING", "REJECTED", "APPROVED"]
 
   User({
@@ -116,6 +117,7 @@ class User {
     this.becomeAListenerForm,
     this.sessionChargeChat,
     this.status,
+    this.haveStory,
     this.kycStatus,
   });
 
@@ -156,6 +158,7 @@ class User {
     becomeAListenerForm: json['becomeAListenerForm'],
     sessionChargeChat: json['sessionChargeChat'],
     status: json['status'],
+    haveStory: json['haveStory'],
     kycStatus: json['kycStatus'],
   );
 
@@ -196,6 +199,7 @@ class User {
     'becomeAListenerForm':becomeAListenerForm,
     'sessionChargeChat':sessionChargeChat,
     'status':status,
+    'haveStory':haveStory,
     "kycStatus":kycStatus
   };
 }

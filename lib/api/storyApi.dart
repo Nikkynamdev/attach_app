@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-
 import 'package:attach/api/apiPath.dart';
 import 'package:attach/api/authAPi.dart';
 import 'package:attach/api/local_db.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
+
 
 class StoryApi
 {
@@ -24,10 +24,6 @@ class StoryApi
 
     var head = await DB().getFormHeader();
 
-
-
-
-
     var file = File(filePath);
     final length = await file.length();
     int bytesSent = 0;
@@ -38,7 +34,6 @@ class StoryApi
           bytesSent += data.length;
           if(onProgress!=null) {
               onProgress(bytesSent / length);
-
           }
           sink.add(data);
         },
@@ -60,9 +55,6 @@ class StoryApi
     );
     req.files.add(await multipartFile);
 
-
-
-
       var sResp = await req.send();
 
       var resp = http.Response(await sResp.stream.bytesToString(),sResp.statusCode);
@@ -83,9 +75,6 @@ class StoryApi
     String uri = PathApi.baseUri+PathApi.createStory;
 
     var head = await DB().getFormHeader();
-
-
-
 
     var req = http.MultipartRequest("POST",Uri.parse(uri));
 

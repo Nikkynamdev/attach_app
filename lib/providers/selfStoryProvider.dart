@@ -22,12 +22,19 @@ class SelfStoryProvider with ChangeNotifier
   List<SelfStoryModel> _story = [];
   List<SelfStoryModel> get story =>_story;
   int _totalViews  = 0;
+  String? _currentUserId = null;
   int _storyIndex = 0;
 
   int get totalViews =>_totalViews;
   PageController _pageController = PageController();
   int get storyIndex =>_storyIndex;
   Timer? _timer;
+
+  //setter of current user id
+  set currentUserId(String id)
+  {
+    _currentUserId = id;
+  }
 
 
   nextPage(BuildContext context)
@@ -50,8 +57,6 @@ class SelfStoryProvider with ChangeNotifier
       }
   }
 
-
-
   stopTimer()
   {
     _timer?.cancel();
@@ -63,7 +68,6 @@ class SelfStoryProvider with ChangeNotifier
       changePage(context);
     });
   }
-
 
   updateIndex(int i)
   {
@@ -78,7 +82,6 @@ class SelfStoryProvider with ChangeNotifier
     });
   }
 
-
   updatePageController(BuildContext context,PageController p)
   {
     _pageController = p;
@@ -87,7 +90,6 @@ class SelfStoryProvider with ChangeNotifier
       changePage(context);
     });
   }
-
 
   changePage(BuildContext context)
   {
@@ -101,9 +103,6 @@ class SelfStoryProvider with ChangeNotifier
     }
   }
 
-
-
-
   setSocket(io.Socket s)
   {
     print("this  is from set socket");
@@ -114,7 +113,8 @@ class SelfStoryProvider with ChangeNotifier
   init()
   {
     _socket?.on("myStory",_myStory);
-    _socket?.emit("selfStory",{'listenerId':DB.curruntUser?.id});
+    String userId = _currentUserId??DB.curruntUser?.id??'';
+    _socket?.emit("selfStory",{'listenerId':userId});
   }
 
 
@@ -199,7 +199,6 @@ class SelfStoryProvider with ChangeNotifier
     }
     notifyListeners();
   }
-
 
 
 }

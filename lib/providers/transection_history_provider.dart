@@ -15,10 +15,16 @@ class TransectionHistoryProvider with ChangeNotifier {
   bool _lodingMore = false;
   int _page = 1;
   int _totalPage = 0;
+  bool _hasMore = true;
+  bool _error = false;
+  String _errorMessage = '';
 
   List<TransectionInfo> get allTransection => _transectionInfo;
   bool get loading => _loding;
   bool get loadingMore => _lodingMore;
+  bool get hasMore => _hasMore;
+  bool get error => _error;
+  String get errorMessage => _errorMessage;
 
   final TextEditingController _amountController = TextEditingController();
   TextEditingController get amountController => _amountController;
@@ -28,91 +34,132 @@ class TransectionHistoryProvider with ChangeNotifier {
     _loding = true;
     _lodingMore = false;
     _page = 1;
-  }
-
-  getAllTransection(BuildContext context) async {
-    var resp = await TransectionApi().getAllTransection(_page);
-
-    switch (resp.statusCode) {
-      case 200:
-        var d = jsonDecode(resp.body);
-
-        AllTransectionResponceModel data = AllTransectionResponceModel.fromJson(
-          d,
-        );
-        _totalPage = data.page ?? 0;
-        if (_page == 1) {
-          _transectionInfo = data.data ?? [];
-        } else {
-          _transectionInfo.addAll(data.data ?? []);
-        }
-
-        notifyListeners();
-
-        break;
-
-      case 400:
-        MyHelper.snakeBar(
-          context,
-          title: 'Verify Otp',
-          message: '${jsonDecode(resp.body)['message']}',
-          type: SnakeBarType.error,
-        );
-        break;
-
-      case 403:
-        MyHelper.snakeBar(
-          context,
-          title: 'Verify Otp',
-          message: '${jsonDecode(resp.body)['message']}',
-          type: SnakeBarType.error,
-        );
-        break;
-
-      case 409:
-        MyHelper.snakeBar(
-          context,
-          title: 'Bank Can not Add  ',
-          message: '${jsonDecode(resp.body)['message']}',
-          type: SnakeBarType.error,
-        );
-        break;
-
-      case 401:
-        MyHelper.tokenExp(context);
-        break;
-
-      case 500:
-        MyHelper.serverError(context, resp.body);
-        break;
-
-      default:
-        MyHelper.serverError(
-          context,
-          '${resp.statusCode}\n${resp.body}',
-          title: 'Exception',
-        );
-        break;
-    }
-
-    _loding = false;
-    _lodingMore = false;
+    _hasMore = true;
+    _error = false;
+    _errorMessage = '';
     notifyListeners();
   }
 
-  loadMore(BuildContext context) async {
-    print("yer");
-    if (_page < _totalPage) {
-      _page++;
-      _lodingMore = true;
+  getAllTransection(BuildContext context, {bool isRefresh = false}) async {
+    if (isRefresh) {
+      _page = 1;
+      _hasMore = true;
+      _error = false;
+      _transectionInfo = [];
+    }
+
+    // Don't load more if we're already loading or no more pages
+    if (_lodingMore && !isRefresh) return;
+    if (!_hasMore && !isRefresh) return;
+
+    try {
+      if (_page == 1) {
+        _loding = true;
+      } else {
+        _lodingMore = true;
+      }
+      _error = false;
       notifyListeners();
+
+      var resp = await TransectionApi().getAllTransection(_page);
+
+      switch (resp.statusCode) {
+        case 200:
+          var d = jsonDecode(resp.body);
+          AllTransectionResponceModel data = AllTransectionResponceModel.fromJson(d);
+
+          _totalPage = data.page ?? 0;
+          final newTransactions = data.data ?? [];
+
+          if (_page == 1) {
+            _transectionInfo = newTransactions;
+          } else {
+            _transectionInfo.addAll(newTransactions);
+          }
+
+          // Check if there are more pages to load
+          _hasMore = newTransactions.isNotEmpty && _page < _totalPage;
+
+          break;
+
+        case 400:
+          _error = true;
+          _errorMessage = '${jsonDecode(resp.body)['message']}';
+          MyHelper.snakeBar(
+            context,
+            title: 'Error',
+            message: _errorMessage,
+            type: SnakeBarType.error,
+          );
+          break;
+
+        case 403:
+          _error = true;
+          _errorMessage = '${jsonDecode(resp.body)['message']}';
+          MyHelper.snakeBar(
+            context,
+            title: 'Restricted Access',
+            message: _errorMessage,
+            type: SnakeBarType.error,
+          );
+          break;
+
+        case 409:
+          _error = true;
+          _errorMessage = '${jsonDecode(resp.body)['message']}';
+          MyHelper.snakeBar(
+            context,
+            title: 'Conflict',
+            message: _errorMessage,
+            type: SnakeBarType.error,
+          );
+          break;
+
+        case 401:
+          MyHelper.tokenExp(context);
+          break;
+
+        case 500:
+          _error = true;
+          _errorMessage = 'Server error';
+          MyHelper.serverError(context, resp.body);
+          break;
+
+        default:
+          _error = true;
+          _errorMessage = '${resp.statusCode}\n${resp.body}';
+          MyHelper.serverError(
+            context,
+            _errorMessage,
+            title: 'Exception',
+          );
+          break;
+      }
+    } catch (e) {
+      _error = true;
+      _errorMessage = 'An error occurred: $e';
+      MyHelper.snakeBar(
+        context,
+        title: 'Error',
+        message: _errorMessage,
+        type: SnakeBarType.error,
+      );
+    } finally {
+      _loding = false;
+      _lodingMore = false;
+      notifyListeners();
+    }
+  }
+
+  loadMore(BuildContext context) async {
+    if (!_lodingMore && _hasMore) {
+      _page++;
       await getAllTransection(context);
     }
   }
 
   refresh(BuildContext context) async {
-    _page = 1;
-    await getAllTransection(context);
+    await getAllTransection(context, isRefresh: true);
   }
 
   withdrawMoney(BuildContext context, int amount, String bankId) async {
@@ -125,7 +172,6 @@ class TransectionHistoryProvider with ChangeNotifier {
     switch (resp.statusCode) {
       case 201:
         var d = jsonDecode(resp.body);
-        // _transectionInfo.add(TransectionInfo.fromJson(d['data']));
         refresh(context);
         await Provider.of<ProfileProvider>(
           context,
@@ -138,7 +184,7 @@ class TransectionHistoryProvider with ChangeNotifier {
       case 400:
         MyHelper.snakeBar(
           context,
-          title: 'Can Not Create Transection',
+          title: 'Can Not Create Transaction',
           message: '${jsonDecode(resp.body)['message']}',
           type: SnakeBarType.error,
         );
@@ -147,7 +193,7 @@ class TransectionHistoryProvider with ChangeNotifier {
       case 403:
         MyHelper.snakeBar(
           context,
-          title: 'Ristrict Server',
+          title: 'Restricted Server',
           message: '${jsonDecode(resp.body)['message']}',
           type: SnakeBarType.error,
         );
@@ -156,7 +202,7 @@ class TransectionHistoryProvider with ChangeNotifier {
       case 409:
         MyHelper.snakeBar(
           context,
-          title: 'Bank Can not Add  ',
+          title: 'Bank Cannot Add',
           message: '${jsonDecode(resp.body)['message']}',
           type: SnakeBarType.error,
         );
@@ -181,18 +227,17 @@ class TransectionHistoryProvider with ChangeNotifier {
   }
 
   addMoneyInWallet(
-    BuildContext context,
-    int amount, {
-    void Function()? onDone,
-  }) async {
+      BuildContext context,
+      int amount, {
+        void Function()? onDone,
+      }) async {
     if (amount < 100) {
-     MyHelper.snakeBar(
+      MyHelper.snakeBar(
         context,
         title: "Can't Add Money",
         message: "Add At Least 100 Rs.",
       );
-
-     return;
+      return;
     }
 
     var resp = await TransectionApi().createTransection(
@@ -212,13 +257,12 @@ class TransectionHistoryProvider with ChangeNotifier {
         if (onDone != null) {
           onDone();
         }
-
         break;
 
       case 400:
         MyHelper.snakeBar(
           context,
-          title: 'Can Not Create Transection',
+          title: 'Can Not Create Transaction',
           message: '${jsonDecode(resp.body)['message']}',
           type: SnakeBarType.error,
         );
@@ -227,7 +271,7 @@ class TransectionHistoryProvider with ChangeNotifier {
       case 403:
         MyHelper.snakeBar(
           context,
-          title: 'Ristrict Server',
+          title: 'Restricted Server',
           message: '${jsonDecode(resp.body)['message']}',
           type: SnakeBarType.error,
         );
@@ -236,7 +280,7 @@ class TransectionHistoryProvider with ChangeNotifier {
       case 409:
         MyHelper.snakeBar(
           context,
-          title: 'Bank Can not Add  ',
+          title: 'Bank Cannot Add',
           message: '${jsonDecode(resp.body)['message']}',
           type: SnakeBarType.error,
         );
@@ -259,49 +303,4 @@ class TransectionHistoryProvider with ChangeNotifier {
         break;
     }
   }
-
-
-
-  // --------------------------------------Razorpay------------------------------------ //
-
-
-  rozarPay() async {
-
-    var _razorpay = Razorpay();
-
-    var options = {
-      'key': 'rzp_test_3nq9sYvO8QK7wM',
-      'amount': 100,
-      'name': 'Acme Corp.',
-      'description': 'Fine T-Shirt',
-      'retry': {'enabled': true, 'max_count': 1},
-      'send_sms_hash': true,
-      'prefill': {'contact': '8888888888', 'email': 'VXKq4@example.com'},
-      'external': {
-        'wallets': ['paytm']
-      }
-    };
-    try {
-      _razorpay.open(options);
-    } catch (e) {
-      debugPrint('Error: e');
-    }
-  }
-
-  void _handlePaymentSuccess(PaymentSuccessResponse response) {
-    // Do something when payment succeeds
-    print(response.paymentId);
-  }
-
-  void _handlePaymentError(PaymentFailureResponse response) {
-    // Do something when payment fails
-    print('Payment failed'+response.code.toString());
-  }
-
-  void _handleExternalWallet(ExternalWalletResponse response) {
-    // Do something when an external wallet was selected
-    print('External wallet: ' + response.walletName.toString());
-  }
-
-
 }

@@ -3,7 +3,6 @@ import 'package:attach/const/app_constante.dart';
 import 'package:attach/modles/usertype.dart';
 import 'package:attach/myfile/animated%20dilog.dart';
 import 'package:attach/myfile/myast%20dart%20file.dart';
-import 'package:attach/myfile/routanimationConfigration.dart';
 import 'package:attach/myfile/screen_dimension.dart';
 import 'package:attach/providers/profileProvider.dart';
 import 'package:attach/screens/become_listener_screen/become_listern_main.dart';
@@ -38,10 +37,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-
-
-
-
       body: RefreshIndicator(
       color: Colors.white,
         backgroundColor: Const.yellow,
@@ -238,8 +233,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               else
                 {
                   return SizedBox();
-
-
                 }
             }
                 ,),

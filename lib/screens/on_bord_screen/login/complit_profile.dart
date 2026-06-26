@@ -173,6 +173,14 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   ],
                 ),
               ),
+              SizedBox(height: SC.from_width(20)),
+              CustomTextField(
+                controller: p.referralCodeController,
+                label: 'Referral Code',
+                hintText: 'Enter Referral Code if you have',
+                keyTyp: TextInputType.text,
+                validator: (d){}
+              ),
               SizedBox(height: SC.from_width(40)),
 
               CustomActionButton(

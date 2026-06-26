@@ -19,15 +19,19 @@ class BecomeListenerTapOne extends StatefulWidget {
   final bool isLast;
   final QuestionForListenerModel questionForListenerModel;
   final PageController pageController;
-  const BecomeListenerTapOne({this.isLast = false,required this.questionForListenerModel,required this.pageController,super.key});
+
+  const BecomeListenerTapOne({
+    this.isLast = false,
+    required this.questionForListenerModel,
+    required this.pageController,
+    super.key,
+  });
 
   @override
   State<BecomeListenerTapOne> createState() => _BecomeListenerTapOneState();
 }
 
 class _BecomeListenerTapOneState extends State<BecomeListenerTapOne> {
-
-
   int uploadingFile = 0;
 
   @override
@@ -46,108 +50,101 @@ class _BecomeListenerTapOneState extends State<BecomeListenerTapOne> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
-            if(kDebugMode)
-              Text(uploadingFile.toString()),
-            //
-            // Text(
-            //   "Your Experience & Preferences",
-            //   style: Const.font_500_18(context, size: SC.from_width(20)),
-            // ),
+            Text(
+              "Your Experience & Preferences",
+              style: Const.font_500_18(context, size: SC.from_width(20)),
+            ),
 
             SizedBox(height: SC.from_width(12)),
 
-
-            for(QuestionForListener q in widget.questionForListenerModel.data??[])
+            for (QuestionForListener q
+                in widget.questionForListenerModel.data ?? [])
               QuestionWidget(
-                  question: q,
-                onUploadDone: (){
-                    uploadingFile--;
-                    if(kDebugMode)
-                      {
-                        setState(() {
-
-                        });
-                      }
+                question: q,
+                onUploadDone: () {
+                  uploadingFile--;
+                  // if(kDebugMode)
+                  //   {
+                  //     setState(() {
+                  //
+                  //     });
+                  //   }
                 },
-                onAddFile: (){
-                    uploadingFile++;
-                    if(kDebugMode)
-                      {
-                        setState(() {
-
-                        });
-                      }
-                    FocusScope.of(context).unfocus();
+                onAddFile: () {
+                  uploadingFile++;
+                  // if(kDebugMode)
+                  //   {
+                  //     setState(() {
+                  //
+                  //     });
+                  //   }
+                  FocusScope.of(context).unfocus();
                 },
-
               ),
-
-
-
-
 
             SizedBox(
               height: SC.from_width(49),
               child: CustomActionButton(
                 action: () {
+                  var p = Provider.of<BecomeListenerProvider>(
+                    context,
+                    listen: false,
+                  );
 
-                  var p = Provider.of<BecomeListenerProvider>(context,listen: false);
-                  
-                  print(widget.pageController.page?.toInt()??0);
-                  
-                  if(p.isRequiredAnswerAdded(context,widget.pageController.page?.toInt()??0))
-                    {
-                      log("answer added");
-                    }
-                  else
-                    {
-                     return; 
-                    }
-                  
-                  
-                 if(uploadingFile>0)
-                   {
-                     MyHelper.snakeBar(context, title: "File Uploading", message: "Please Wait");
+                  print(widget.pageController.page?.toInt() ?? 0);
+
+                  if (p.isRequiredAnswerAdded(
+                    context,
+                    widget.pageController.page?.toInt() ?? 0,
+                  )) {
+                    log("answer added");
+                  } else {
                     return;
-                   }
+                  }
 
-               if(widget.isLast)
-                 {
-                   Provider.of<BecomeListenerProvider>(context,listen: false).submitAnswer(context);
-                 }
-               else
-                 {
-                   widget.pageController.nextPage(
-                       duration: Duration(milliseconds: 300),
-                       curve: Curves.linear);
-                 }
+                  if (uploadingFile > 0) {
+                    MyHelper.snakeBar(
+                      context,
+                      title: "File Uploading",
+                      message: "Please Wait",
+                    );
+                    return;
+                  }
+
+                  if (widget.isLast) {
+                    Provider.of<BecomeListenerProvider>(
+                      context,
+                      listen: false,
+                    ).submitAnswer(context);
+                  } else {
+                    widget.pageController.nextPage(
+                      duration: Duration(milliseconds: 300),
+                      curve: Curves.linear,
+                    );
+                  }
                 },
-                lable:widget.isLast? 'Submit' : 'Save and Continue',
+                lable: widget.isLast ? 'Submit' : 'Save and Continue',
               ),
             ),
 
             SizedBox(height: 40),
-
-            if(kDebugMode)
-              Consumer
-            <BecomeListenerProvider>(
-              builder: (context, p, child) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                for(AnswerModel a in p.answer.values.toList())
-                  Text('${a.id} \n${a.question} :- \n ${a.questionType} :-  ${a.mediaAnswer??a.booleanAnswer??a.sortAnswer??a.longAnswer??a.multipleChooseAnswer?.join(', ')}\n')
-              ],),
-            ),
+            //
+            // if (kDebugMode)
+            //   Consumer<BecomeListenerProvider>(
+            //     builder:
+            //         (context, p, child) => Column(
+            //           crossAxisAlignment: CrossAxisAlignment.start,
+            //           children: [
+            //             for (AnswerModel a in p.answer.values.toList())
+            //               Text(
+            //                 '${a.id} \n${a.question} :- \n ${a.questionType} :-  ${a.mediaAnswer ?? a.booleanAnswer ?? a.sortAnswer ?? a.longAnswer ?? a.multipleChooseAnswer?.join(', ')}\n',
+            //               ),
+            //           ],
+            //         ),
+            //   ),
           ],
         ),
       ),
     );
   }
 }
-
-
-
-
-
-

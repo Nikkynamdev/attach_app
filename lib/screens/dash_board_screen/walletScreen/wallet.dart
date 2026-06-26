@@ -9,13 +9,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 
-
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
 
   @override
   State<WalletScreen> createState() => _WalletScreenState();
 }
+
 
 class _WalletScreenState extends State<WalletScreen> {
 
@@ -50,7 +50,8 @@ class _WalletScreenState extends State<WalletScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text("Wallet Balance",style: Const.font_700_30(context),),
-                Text("₹${p.user?.wallet??0}",style: Const.font_900_20(context,size: SC.from_width(50)),)
+                Text("₹${p.user?.wallet??0}",style: Const.font_900_20(context,size: SC.from_width(50)),),
+
               ],
             ),),
           ),
@@ -61,7 +62,7 @@ class _WalletScreenState extends State<WalletScreen> {
           SizedBox(height: SC.from_width(22),),
 
 
-          Text("Recent Transactions",style: Const.font_900_20(context),),
+          // Text("Recent Transactions",style: Const.font_900_20(context),),
 
 
           Expanded(

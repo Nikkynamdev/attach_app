@@ -18,6 +18,7 @@ import 'package:provider/provider.dart';
 
 class WithdrawScreen extends StatefulWidget {
   final bool upi;
+
   WithdrawScreen({this.upi = false, super.key});
 
   @override
@@ -32,14 +33,15 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
     // TODO: implement initState
     super.initState();
     log("Hey this is init state");
-    Provider.of<BankProvider>(context,listen: false).getAllAccount(context);
+    Provider.of<BankProvider>(context, listen: false).getAllAccount(context);
   }
 
   @override
   Widget build(BuildContext context) {
+    final profile = Provider.of<ProfileProvider>(context);
     return WillPopScope(
-      onWillPop: ()async{
-        Provider.of<BankProvider>(context,listen: false).clear();
+      onWillPop: () async {
+        Provider.of<BankProvider>(context, listen: false).clear();
         return true;
       },
       child: Scaffold(
@@ -64,10 +66,24 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                 CircleAvatar(
                   backgroundColor: Colors.white,
                   radius: SC.from_width(32),
-                  child: Consumer<ProfileProvider>(builder: (context, p, child) => Text(
-                    // "MB",
-                    (p.user!.name??'').toString().split(" ").map((e)=>e[0]).join("").toUpperCase(),
-                    style: TextStyle(fontFamily: 'ProductSans',color: Colors.grey.shade600,fontWeight: FontWeight.w700,fontSize: SC.from_width(20)),),),
+                  child: Consumer<ProfileProvider>(
+                    builder:
+                        (context, p, child) => Text(
+                          // "MB",
+                          (p.user!.name ?? '')
+                              .toString()
+                              .split(" ")
+                              .map((e) => e[0])
+                              .join("")
+                              .toUpperCase(),
+                          style: TextStyle(
+                            fontFamily: 'ProductSans',
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w700,
+                            fontSize: SC.from_width(20),
+                          ),
+                        ),
+                  ),
                 ),
                 SizedBox(height: SC.from_width(20)),
 
@@ -81,81 +97,90 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                 ),
                 SizedBox(height: SC.from_width(14)),
 
-
-
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Flexible(child: Consumer<ProfileProvider>(
-                      builder:
-                          (context, p, child) => Consumer<BankProvider>(
+                    Flexible(
+                      child: Consumer<ProfileProvider>(
+                        builder:
+                            (context, p, child) => Consumer<BankProvider>(
+                              builder: (context, b, child) {
+                                // return Text("${b.selectedAccount?.type=='UPI'}");
 
-                        builder: (context, b, child) {
-
-
-                          // return Text("${b.selectedAccount?.type=='UPI'}");
-
-                          if(b.loading)
-                          {
-                            return Text("loading...");
-                          }
-                          else if(b.account.isEmpty)
-                            {
-                              return Text('Add Account',style: Const.font_500_14(context,color: Color.fromRGBO(190, 190, 190, 1)),);
-                            }
-                          else if(b.selectedAccount==null)
-                            {
-                              return Text('Select Account',style: Const.font_500_14(context,color: Color.fromRGBO(190, 190, 190, 1)),);
-                            }
-                          else if(b.selectedAccount?.type=='UPI')
-                          {
-                            return Text(
-                              "UPI ID: ${b.selectedAccount?.upiId ?? 'N/A'}",
-                              // (b.selectedAccount?.type=='UPI').toString(),
-                              style: Const.font_500_14(
-                                context,
-                                color: Color.fromRGBO(190, 190, 190, 1),
-                              ),
-                            );
-                          }
-                          else
-                            {
-                              return Column(
-                                children: [
-                                  Text(
-                                    "Banking Name: ${b.selectedAccount?.bankName ?? 'N/A'}",
+                                if (b.loading) {
+                                  return Text("loading...");
+                                } else if (b.account.isEmpty) {
+                                  return Text(
+                                    'Add Account',
                                     style: Const.font_500_14(
                                       context,
                                       color: Color.fromRGBO(190, 190, 190, 1),
                                     ),
-                                  ),
-                                  SizedBox(height: SC.from_width(2.5)),
-                                  Text(
-                                    "Account No. ${b.selectedAccount?.accountNumber ?? 'N/A'}",
+                                  );
+                                } else if (b.selectedAccount == null) {
+                                  return Text(
+                                    'Select Account',
                                     style: Const.font_500_14(
                                       context,
                                       color: Color.fromRGBO(190, 190, 190, 1),
                                     ),
-                                  ),
-                                ],
-                              );
-                            }
-
-
-                        },
+                                  );
+                                } else if (b.selectedAccount?.type == 'UPI') {
+                                  return Text(
+                                    "UPI ID: ${b.selectedAccount?.upiId ?? 'N/A'}",
+                                    // (b.selectedAccount?.type=='UPI').toString(),
+                                    style: Const.font_500_14(
+                                      context,
+                                      color: Color.fromRGBO(190, 190, 190, 1),
+                                    ),
+                                  );
+                                } else {
+                                  return Column(
+                                    children: [
+                                      Text(
+                                        "Banking Name: ${b.selectedAccount?.bankName ?? 'N/A'}",
+                                        style: Const.font_500_14(
+                                          context,
+                                          color: Color.fromRGBO(
+                                            190,
+                                            190,
+                                            190,
+                                            1,
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(height: SC.from_width(2.5)),
+                                      Text(
+                                        "Account No. ${b.selectedAccount?.accountNumber ?? 'N/A'}",
+                                        style: Const.font_500_14(
+                                          context,
+                                          color: Color.fromRGBO(
+                                            190,
+                                            190,
+                                            190,
+                                            1,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }
+                              },
+                            ),
                       ),
-                    )),
+                    ),
 
-
-
-                    IconButton(onPressed: (){
-                      showModalBottomSheet(
+                    IconButton(
+                      onPressed: () {
+                        showModalBottomSheet(
                           isScrollControlled: true,
                           context: context,
-                          builder: (context) => WalletOptionBottomSheet());
-
-                    }, icon:Icon(Icons.keyboard_arrow_down_sharp))
+                          builder: (context) => WalletOptionBottomSheet(),
+                        );
+                      },
+                      icon: Icon(Icons.keyboard_arrow_down_sharp),
+                    ),
                   ],
                 ),
 
@@ -175,22 +200,46 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                 SizedBox(
                   height: SC.from_width(48),
                   child: CustomActionButton(
-                    action: () async{
-                      if(d.text.trim().isEmpty||int.parse(d.text.substring(1))==0) {
-
-                        MyHelper.snakeBar(context, title: "Can Not Add",
-                            message: "Enter Amount");
+                    action: () async {
+                      print(
+                        "walletmountttttttttttttttt${profile.user!.wallet.toString()}",
+                      );
+                      print("amountttttttttttttttt${d.text.toString()}");
+                      if (d.text.trim().isEmpty ||
+                          int.parse(d.text.substring(1)) == 0) {
+                        MyHelper.snakeBar(
+                          context,
+                          title: "Can Not Add",
+                          message: "Enter Amount",
+                        );
                       }
 
-                      var bankProvider = Provider.of<BankProvider>(context,listen: false);
-                      if(bankProvider.selectedAccount!=null)
-                        {
-                           await Provider.of<TransectionHistoryProvider>(context,listen: false).withdrawMoney(context,
-                              int.parse(d.text.substring(1)),bankProvider.selectedAccount!.id!);
-                        }
-                      else{
-                        MyHelper.snakeBar(context, title: "Can Not Add",
-                            message: "Select Account");
+                      var bankProvider = Provider.of<BankProvider>(
+                        context,
+                        listen: false,
+                      );
+                       if (profile.user!.wallet! < 500) {
+                        MyHelper.snakeBar(
+                          context,
+                          title: "Cannot Withdraw",
+                          message: "Your wallet balance is too low",
+                        );
+                      } else if (bankProvider.selectedAccount != null &&
+                          profile.user!.wallet! > 500) {
+                        await Provider.of<TransectionHistoryProvider>(
+                          context,
+                          listen: false,
+                        ).withdrawMoney(
+                          context,
+                          int.parse(d.text.substring(1)),
+                          bankProvider.selectedAccount!.id!,
+                        );
+                      } else {
+                        MyHelper.snakeBar(
+                          context,
+                          title: "Can Not Add",
+                          message: "Select Account",
+                        );
                       }
                     },
                     lable: 'Withdrawal Request',

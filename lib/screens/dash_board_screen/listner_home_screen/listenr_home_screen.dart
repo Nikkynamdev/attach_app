@@ -1,32 +1,20 @@
-
 import 'dart:developer';
-
-import 'package:attach/api/authAPi.dart';
-import 'package:attach/bd/bg_main.dart';
 import 'package:attach/const/app_constante.dart';
-
 import 'package:attach/myfile/myast%20dart%20file.dart';
 import 'package:attach/myfile/screen_dimension.dart';
 import 'package:attach/path_configuration/navigation_paths.dart';
 import 'package:attach/providers/anylistics_provider.dart';
-import 'package:attach/providers/call_kit_mennager.dart';
-
 import 'package:attach/providers/home_provider_1.dart';
 import 'package:attach/providers/profileProvider.dart';
 import 'package:attach/providers/story_provider.dart';
-import 'package:attach/providers/transection_history_provider.dart';
 import 'package:attach/screens/dash_board_screen/listner_home_screen/go_online_dilog.dart';
 import 'package:attach/screens/dash_board_screen/listner_home_screen/kyc_screen.dart';
-
 import 'package:attach/screens/home_sub_screen/notification_screen/notification_screen.dart';
-
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:provider/provider.dart';
 
 
@@ -57,18 +45,11 @@ class _ListnerHomeScreenState extends State<ListnerHomeScreen> {
       child: Stack(
         children: [
           Scaffold(
-
-
             //appBar
             appBar: AppBar(
               centerTitle: false,
               title: Image.asset('assets/icons/home_icon/logo4-removebg-preview 1.png',width: SC.from_width(103),),
-
               actions: [
-                // IconButton(onPressed: (){
-                //   RoutTo(context, child:(p0, p1) =>  ListerFilterScreen());
-                // }, icon:Image.asset('assets/icons/home_icon/uil_search.png',width: SC.from_width(21),) ),
-
                 Consumer<HomeProvider>(
                   builder: (context, p, child) => AspectRatio(
                     aspectRatio: 1,
@@ -101,9 +82,7 @@ class _ListnerHomeScreenState extends State<ListnerHomeScreen> {
                   ),
                 ),
               ],
-
             ),
-
 
             //
             body: Consumer<ProfileProvider>(
@@ -112,10 +91,6 @@ class _ListnerHomeScreenState extends State<ListnerHomeScreen> {
                     physics: ClampingScrollPhysics(),
                     padding: EdgeInsets.symmetric(vertical: 20),
                     children: [
-
-
-
-
                       Consumer<HomeProvider>(builder: (context, home, child) {
                         if(home.data?.homeBanner==null){
                           return Container();
@@ -148,7 +123,6 @@ class _ListnerHomeScreenState extends State<ListnerHomeScreen> {
                           ),
                         );
                       }
-
                       ),
 
 
@@ -197,8 +171,6 @@ class _ListnerHomeScreenState extends State<ListnerHomeScreen> {
 
                               SizedBox(
                                 height: SC.from_width(35),
-                                
-                                
                                 child: OutlinedButton(
                                   onPressed: () async{
                                     if(p.user?.kycStatus=='PENDING')return;
@@ -210,8 +182,6 @@ class _ListnerHomeScreenState extends State<ListnerHomeScreen> {
                                         );
                                          createEvent(eventName: AnilisticsEvent.navigation, componentName: Screens.listnerHomeScreen);
                                       }
-
-
                                   },
                                   child: Text(
                                     (p.user?.kycStatus=='PENDING')?
@@ -230,8 +200,6 @@ class _ListnerHomeScreenState extends State<ListnerHomeScreen> {
 
                       SizedBox(height: SC.from_width(20)),
 
-                      if(kDebugMode)
-                        Text('${p.user?.online}'),
 
                       SizedBox(
                         height: SC.from_width(60),
@@ -676,17 +644,6 @@ class _ListnerHomeScreenState extends State<ListnerHomeScreen> {
               ),
             ),
           ),
-          
-          
-          
-          if(kDebugMode)
-            Center(
-              child: FloatingActionButton(onPressed: (){
-
-                createEvent(eventName: AnilisticsEvent.navigation, componentName: "componentName");
-               // var  _razorpay = Razorpay();
-              }),
-            )
         ],
       ),
     );

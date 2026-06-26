@@ -1,1 +1,12 @@
-<resources></resources>
+<resources>
+    <string name="app_name">Attach</string>
+
+    <!-- Incoming call notification -->
+    <string name="incoming_call">Incoming voice call</string>
+
+    <!-- Default notification channel names (for Android notification channels) -->
+    <string name="default_notification_channel_name">Incoming voice call</string>
+    <string name="default_notification_channel_description">
+        Voice call notifications
+    </string>
+</resources>

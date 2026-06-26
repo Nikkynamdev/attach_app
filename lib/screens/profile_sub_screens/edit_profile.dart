@@ -46,14 +46,6 @@ class _EditProfileState extends State<EditProfile> {
                 padding: EdgeInsets.symmetric(horizontal: 14, vertical: 20),
                 children: [
 
-                  if(kDebugMode)
-                    Column(
-                      children: [
-                        for(Language i in p.user?.languages??[])
-                          Text("${i.toJson()}")
-                      ],
-                    ),
-
                   Center(
                     child: GestureDetector(
                       onTap: () {

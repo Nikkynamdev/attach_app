@@ -20,11 +20,13 @@ class HomeStoryWidget extends StatelessWidget {
 
     return Column(
       children: [
+
         SizedBox(
           height: SC.from_width(73),
           width: SC.from_width(73),
           child: Stack(
             children: [
+
               SfRadialGauge(
 
                 enableLoadingAnimation: false,
@@ -109,7 +111,13 @@ class HomeStoryWidget extends StatelessWidget {
           ),
         ),
         SizedBox(height: SC.from_width(3),),
-        Text("${data?.listener?.name??''}${kDebugMode?'${data?.stories?.length}':''}",style: Const.font_500_12(context),)
+
+        Text(
+            (data?.listener?.name?.length ?? 0) > 7
+                ? "${data?.listener?.name?.substring(0, 7)}..."
+                : data?.listener?.name ?? "",
+            style: Const.font_500_12(context)
+        )
       ],
     );
   }

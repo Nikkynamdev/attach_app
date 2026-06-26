@@ -41,7 +41,6 @@ class ChatProvider with ChangeNotifier {
   String? _sessionId;
   bool _onChatScreen = false;
 
-
   List<Message> _messages = [];
   List<Message> get message => _messages;
   ErId? get user => _user;
@@ -53,12 +52,10 @@ class ChatProvider with ChangeNotifier {
   bool get sessionExpired => _sessionExpired;
   bool get loading => _loading;
   String? get sessionId => _sessionId;
-  bool get  onChatScreen => _onChatScreen;
+  bool get onChatScreen => _onChatScreen;
 
-
-  setOnChatScreen(bool b){
+  setOnChatScreen(bool b) {
     _onChatScreen = b;
-
   }
 
   selectMessage(Message m) {
@@ -69,20 +66,18 @@ class ChatProvider with ChangeNotifier {
 
   setSocket(Socket s) {
     _socket = s;
-    if(_threadId!=null)
-      {
-        startChat(_threadId);
-      }
+    if (_threadId != null) {
+      startChat(_threadId);
+    }
   }
 
-  startTyping() async{
+  startTyping() async {
     Logger().i("Start Typing");
     if (_typing == false) {
       var p = {'threadId': _threadId, 'toUserId': _user?.id};
       _socket?.emit("typing", p);
       _typing = true;
       notifyListeners();
-
     }
   }
 
@@ -142,9 +137,8 @@ class ChatProvider with ChangeNotifier {
     }
   }
 
-  startChat(String? threadId) async{
+  startChat(String? threadId) async {
     stopChat();
-
 
     _threadId = threadId;
 
@@ -154,12 +148,8 @@ class ChatProvider with ChangeNotifier {
     _socket?.on("newMessage", _newMessage);
     _socket?.on("messageStatusM", _messageStatusM);
     _socket?.on("sessionEnded", _sessionEnded);
-    _socket?.on("chatSessionStart",_chatSessionStart);
-    _socket?.on("restrictMessage",_restrictMessage );
-
-
-
-
+    _socket?.on("chatSessionStart", _chatSessionStart);
+    _socket?.on("restrictMessage", _restrictMessage);
 
     var seenPayloade = {
       'seenByUserId': DB.curruntUser?.id ?? '',
@@ -173,20 +163,22 @@ class ChatProvider with ChangeNotifier {
 
     _socket?.emit("messageSeen", seenPayloade);
 
-
     await Future.delayed(Duration(seconds: 1));
     _loading = false;
     notifyListeners();
   }
 
-
-  _restrictMessage(dynamic data)
-  {
+  _restrictMessage(dynamic data) {
     Logger().i(data);
-    MyHelper.snakeBar(navigatorKey.currentContext!, title: "Message Restricted", message: data['message'],type: SnakeBarType.error);
+    MyHelper.snakeBar(
+      navigatorKey.currentContext!,
+      title: "Message Restricted",
+      message: data['message'],
+      type: SnakeBarType.error,
+    );
   }
-  _chatSessionStart(dynamic data)
-  {
+
+  _chatSessionStart(dynamic data) {
     print(
       "this is chatSessionStart event ${data['threadId']} ${_threadId == data['threadId']}",
     );
@@ -194,15 +186,10 @@ class ChatProvider with ChangeNotifier {
 
     _sessionId = data['sessionId'];
     notifyListeners();
-
-
   }
 
-
   _sessionEnded(dynamic data) {
-    Logger().i(
-      "this is sessionEnded event ${_threadId == data['threadId']}",
-    );
+    Logger().i("this is sessionEnded event ${_threadId == data['threadId']}");
     Logger().i(data);
     _sessionExpired = true;
     _sessionId = null;
@@ -217,13 +204,16 @@ class ChatProvider with ChangeNotifier {
 
     Map<String, dynamic>? userMap = data['user'];
 
-    if(userMap != null)
-    {
+    if (userMap != null) {
       userMap['token'] = t ?? '';
-      Provider.of<ProfileProvider>(navigatorKey.currentContext!,listen: false).setUser(User.fromJson(userMap));
+      Provider.of<ProfileProvider>(
+        navigatorKey.currentContext!,
+        listen: false,
+      ).setUser(User.fromJson(userMap));
     }
     notifyListeners();
   }
+
   _messageStatusM(dynamic data) {
     Logger().i(
       "this is messageStatusM event ${data['threadId']} ${_threadId == data['threadId']}",
@@ -239,11 +229,14 @@ class ChatProvider with ChangeNotifier {
     }
   }
 
-  sendMessage({String? mediaType, String? media,String? message}) {
-    if ((message !=null ||_textEditingController.text.trim().isNotEmpty) || mediaType != null) {
+  sendMessage({String? mediaType, String? media, String? message}) {
+    if ((message != null || _textEditingController.text.trim().isNotEmpty) ||
+        mediaType != null) {
       var p = {
         'toUserId': _user?.id ?? '',
-        'message': message??((mediaType == null) ? _textEditingController.text : null),
+        'message':
+            message ??
+            ((mediaType == null) ? _textEditingController.text : null),
         'mediaType': mediaType,
         'media': media,
         "messageType": (mediaType == null) ? null : 'DOC_MESSAGE',
@@ -301,20 +294,18 @@ class ChatProvider with ChangeNotifier {
     Map d = data;
     Logger().i("this is load tgh --- \n $d \n ---");
 
-    print("Chat receved");
+    print("Chat recevedwwwwwwwwwwww");
     Logger().t(d);
     var _d = LoadChatResponce.fromJson(data);
     _messages = _d.messages ?? [];
     _user = _d.user;
     notifyListeners();
-
   }
 
   stopChat() {
     print("Stop Chat");
     // _socket?.offAny();
     Logger().i('');
-
 
     // _socket?.on("threadMessages", _threadMessages);
     // _socket?.on("userTyping", _userTyping);
@@ -324,7 +315,6 @@ class ChatProvider with ChangeNotifier {
     // _socket?.on("sessionEnded", _sessionEnded);
     // _socket?.on("chatSessionStart",_chatSessionStart);
     // _socket?.on("restrictMessage",_restrictMessage );
-
 
     _socket?.off("newMessage", (d) => Logger().i("newMessage is of $d"));
     _socket?.off('userTyping', (d) => Logger().i("userTyping is of $d"));
@@ -357,45 +347,42 @@ class ChatProvider with ChangeNotifier {
     _socket?.destroy(); // (Optional) Completely destroy the socket
   }
 
-  uploadMediaFromCamera(BuildContext context,{bool isVideo = false}) async {
+  uploadMediaFromCamera(BuildContext context, {bool isVideo = false}) async {
     ImagePicker imagePicker = ImagePicker();
 
-     XFile? image;
+    XFile? image;
 
-    if(isVideo){
+    if (isVideo) {
       image = await imagePicker.pickVideo(
         maxDuration: Duration(seconds: 30),
-          preferredCameraDevice: CameraDevice.front,
+        preferredCameraDevice: CameraDevice.front,
         source: ImageSource.camera,
       );
-
-    }else{
-      image = await imagePicker.pickImage(
-          source: ImageSource.camera
-      );
+    } else {
+      image = await imagePicker.pickImage(source: ImageSource.camera);
     }
 
-
     if (image != null) {
+      var p = await OpenDailogWithAnimation(
+        navigatorKey.currentContext!,
+        dailog:
+            (animation, secondryAnimation) =>
+                EditChatPostDialog(filePath: image?.path ?? ''),
+      );
 
-
-
-      var p  = await OpenDailogWithAnimation(
-          navigatorKey.currentContext!, dailog: (animation, secondryAnimation) =>
-          EditChatPostDialog(filePath: image?.path??''));
-
-      if(p!=true)
-      {
+      if (p != true) {
         print("return");
         return;
       }
 
-
-      String? attachMessage = _textEditingController.text.isEmpty?null:_textEditingController.text.trim();
+      String? attachMessage =
+          _textEditingController.text.isEmpty
+              ? null
+              : _textEditingController.text.trim();
 
       var resp = await MediaApi().sendMediaInMessage(image.path ?? '', (
-          d,
-          ) async {
+        d,
+      ) async {
         await AwesomeNotifications().createNotification(
           content: NotificationContent(
             id: 1004, // keep same ID to update
@@ -416,7 +403,6 @@ class ChatProvider with ChangeNotifier {
       switch (resp.statusCode) {
         case 201:
           {
-
             print("Media is uploaded");
             var d = jsonDecode(resp.body);
 
@@ -424,11 +410,16 @@ class ChatProvider with ChangeNotifier {
 
             print("url is $url");
 
-            print('this is file tiye ${url.isImageFileName}  ${url.isVideoFileName}');
-
+            print(
+              'this is file tiye ${url.isImageFileName}  ${url.isVideoFileName}',
+            );
 
             if (url.isImageFileName) {
-              sendMessage(mediaType: 'IMAGE', media: url,message: attachMessage);
+              sendMessage(
+                mediaType: 'IMAGE',
+                media: url,
+                message: attachMessage,
+              );
             } else if (url.isVideoFileName) {
               sendMessage(mediaType: "VIDEO", media: url);
             } else {
@@ -462,8 +453,6 @@ class ChatProvider with ChangeNotifier {
     }
   }
 
-
-
   uploadMedia(BuildContext context) async {
     ImagePicker imagePicker = ImagePicker();
 
@@ -473,24 +462,23 @@ class ChatProvider with ChangeNotifier {
       allowedExtensions: ['jpg', 'png', 'jpeg', 'mp4', 'avi', 'mov'],
     );
     print("file is picked = $d");
-    if (d != null && d.files.isNotEmpty)
-    
-    {
-
+    if (d != null && d.files.isNotEmpty) {
       //
       await Future.delayed(Duration(milliseconds: 300));
 
-      var p  = await OpenDailogWithAnimation(
-          navigatorKey.currentContext!, dailog: (animation, secondryAnimation) =>
-      EditChatPostDialog(filePath: d.files.first.path??''));
+      var p = await OpenDailogWithAnimation(
+        navigatorKey.currentContext!,
+        dailog:
+            (animation, secondryAnimation) =>
+                EditChatPostDialog(filePath: d.files.first.path ?? ''),
+      );
 
-      if(p!=true)
-        {
-          print("return");
-          return;
-        }
+      if (p != true) {
+        print("return");
+        return;
+      }
       //
-      
+
       var resp = await MediaApi().sendMediaInMessage(d.files.first.path ?? '', (
         d,
       ) async {
@@ -531,7 +519,6 @@ class ChatProvider with ChangeNotifier {
               sendMessage(mediaType: 'DOCUMENT', media: url);
             }
 
-
             print("Media is upload and sendMessageCalled");
           }
           break;
@@ -559,54 +546,51 @@ class ChatProvider with ChangeNotifier {
     }
   }
 
-
-
-  endSession(BuildContext context) async{
-
-    var resp = await OtherApi().endSession(_sessionId??'');
-
+  endSession(BuildContext context) async {
+    var resp = await OtherApi().endSession(_sessionId ?? '');
 
     switch (resp.statusCode) {
-        case 200:
-          MyHelper.snakeBar(
-            context,
-            title: 'Session Closed',
-            message: 'Session closed successfully',
-            type: SnakeBarType.success,
-          );
+      case 200:
+        MyHelper.snakeBar(
+          context,
+          title: 'Session Closed',
+          message: 'Session closed successfully',
+          type: SnakeBarType.success,
+        );
 
-          _sessionId = null;
-          notifyListeners();
+        _sessionId = null;
+        notifyListeners();
 
-          OpenDailogWithAnimation(navigatorKey.currentContext!,
-            barriarColor: Colors.white.withOpacity(.5),dailog: (animation, secondryAnimation) => ListenerRatingDialog(listenerId: _user?.id??'',),);
-          break;
+        message.clear();
+        OpenDailogWithAnimation(
+          navigatorKey.currentContext!,
+          barriarColor: Colors.white.withOpacity(.5),
+          dailog:
+              (animation, secondryAnimation) =>
+                  ListenerRatingDialog(listenerId: _user?.id ?? ''),
+        );
+        break;
 
-        case 400:
-          MyHelper.snakeBar(
-            context,
-            title: 'Error',
-            message: jsonDecode(resp.body)['message'],
-            type: SnakeBarType.error,
-          );
-          break;
+      case 400:
+        MyHelper.snakeBar(
+          context,
+          title: 'Error',
+          message: jsonDecode(resp.body)['message'],
+          type: SnakeBarType.error,
+        );
+        break;
 
-        case 401:
-          MyHelper.tokenExp(context);
-          break;
+      case 401:
+        MyHelper.tokenExp(context);
+        break;
 
-        case 500:
-          MyHelper.serverError(context, resp.body);
-          break;
+      case 500:
+        MyHelper.serverError(context, resp.body);
+        break;
 
-        default:
-          MyHelper.serverError(context, resp.body);
-          break;
-      }
-
-
-
-
+      default:
+        MyHelper.serverError(context, resp.body);
+        break;
+    }
   }
-
 }

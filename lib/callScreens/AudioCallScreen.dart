@@ -1,19 +1,13 @@
 import 'dart:ui';
-
-import 'package:agora_rtc_engine/agora_rtc_engine.dart';
-import 'package:attach/api/callsApi.dart';
 import 'package:attach/api/local_db.dart';
 import 'package:attach/const/app_constante.dart';
 import 'package:attach/modles/otp_responce.dart';
 import 'package:attach/myfile/screen_dimension.dart';
 import 'package:attach/noticiation/notificationService.dart';
 import 'package:attach/providers/audio%20call%20provider.dart';
-import 'package:attach/providers/videoCallProvider.dart';
 import 'package:attach/screens/dash_board_screen/inbox/tabs/videoCallScreen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
-
 
 class AudioCallScreen extends StatefulWidget {
   final User user;
@@ -37,33 +31,25 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
     super.initState();
     DB().deleteCallEvent();
     var p =  Provider.of<AudioCallProvider>(context,listen: false);
-    p.setChannels(u: widget.user,callId: widget.callId,channel: widget.callId);
+    p.setChannels(u: widget.user,callId: widget.callId,channel: widget.threadId);
     p.stopTimer();
     p.audionCallStart();
     p.updateOnCallScreen(true);
-
   }
 
-
   bool canTap = true;
-
 
   @override
   void dispose() {
     // TODO: implement dispose
     super.dispose();
     var p =  Provider.of<AudioCallProvider>(navigatorKey.currentContext!,listen: false);
+    p.stopRingbackTone();
     p.updateOnCallScreen(false);
-
   }
-
-
-
 
   @override
   Widget build(BuildContext context) {
-
-
     return Consumer<AudioCallProvider>(
       builder: (context, p, child) => WillPopScope(
         onWillPop: ()async{
@@ -71,8 +57,7 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
           return false;
         },
         child: Scaffold(
-
-          body: Container(
+          body: SizedBox(
             height: double.infinity,
             width: double.infinity,
             child: Stack(
@@ -101,9 +86,6 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
                     ],
                   ),
                 ),
-
-
-
 
                 // Bottom buttons
                 Positioned(
@@ -180,6 +162,6 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
           ),
         ),
       ),
-    );;
+    );
   }
 }

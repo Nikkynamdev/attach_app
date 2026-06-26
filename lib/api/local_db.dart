@@ -73,7 +73,9 @@ class DB
     }
     else
     {
+
       User user = User.fromJson(jsonDecode(d));
+      print("tokeeeeeeeeeeeeeeeeeeeeeeen${user.token}");
       return {
         "Content-Type": "application/json",
         'Authorization':'Bearer ${user.token}'
@@ -94,6 +96,7 @@ class DB
     else
     {
       User user = User.fromJson(jsonDecode(d));
+      print("tokennnnnnnnnnnnnnnnn${user.token}");
       return {
         'Authorization':'${user.token??''}'
       };

@@ -90,7 +90,7 @@ class _SelectAvtarScreenState extends State<SelectAvtarScreen> {
       floatingActionButton: (kDebugMode)?FloatingActionButton(onPressed: _getProfileAvtar,):null,
 
       appBar: AppBar(
-        title: Text("Select Avtar"),
+        title: Text("Select Avatar"),
       ),
 
       body: FutureBuilder(

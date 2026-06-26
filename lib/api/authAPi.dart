@@ -13,6 +13,7 @@ bool userLogger = true;
 respPrinter(String uri, http.Response resp) {
   if (userLogger) {
     if (resp.statusCode == 200 || resp.statusCode == 201) {
+      print("printerrrrrrrrrrresponseeeeeeeeeeeeeeee${resp.body}");
       Logger().t('$uri\n${resp.statusCode}');
       Logger().t(jsonDecode(resp.body));
     } else {
@@ -36,6 +37,7 @@ class AuthApi {
     );
     print("login api call function========================");
     respPrinter(uri, resp);
+    print("responseeeee${resp}");
     return resp;
   }
 
@@ -89,6 +91,7 @@ class AuthApi {
   }
 
   Future<http.Response> createProfile({
+    String? referralCode,
     required String mobileNumber,
     required String fullName,
     required String mail,
@@ -96,6 +99,7 @@ class AuthApi {
     required String age,
     required List<String> language,
   }) async {
+    //notification comment
     String? fcmToken = await NotificationService().getToken();
 
     var data = {
@@ -104,6 +108,7 @@ class AuthApi {
       "email": mail,
       "gender": gender,
       'languages': language,
+      'referralCode' : referralCode ?? "",
       'fcmToken': fcmToken,
     };
     Logger().t(data);

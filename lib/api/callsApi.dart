@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:attach/api/apiPath.dart';
 import 'package:attach/api/authAPi.dart';
 import 'package:attach/api/local_db.dart';
@@ -17,7 +16,7 @@ class CallsApi {
     var d = {
       "callRequestById": DB.curruntUser?.id ?? '',
       "callToUserId": listenerId,
-      "threadId": threadId,
+      "threadId": threadId,  // trreardde pid piiwnn doing wellm here jhe ioffbj myf ohu
       "callType": callType, // "AUDIO", "VIDEO"
       "callDirection": "OUTGOING", // "INCOMING", "OUTGOING",
       "recordingUrl": "",
@@ -31,6 +30,7 @@ class CallsApi {
       headers: head,
       body: jsonEncode(d),
     );
+    print("createeeeeeeeeeeeeeeeeeee${resp.body}");
     respPrinter(uri, resp);
     return resp;
   }
@@ -42,6 +42,7 @@ class CallsApi {
     String? recordingUrl,
   }) async {
     print("update dating call pickUop  ${recordingUrl}");
+    print(status);
 
     String uri = '${PathApi.baseUri}${PathApi.updateCallHistory}';
 
@@ -74,6 +75,7 @@ class CallsApi {
       headers: head,
       body: jsonEncode(fd),
     );
+    // thi sin s response jenfjoebnfuo
     print("respons get kar liya h ");
     respPrinter(uri, resp);
     return resp;
@@ -85,6 +87,7 @@ class CallsApi {
       Uri.parse(uri),
       headers: await DB().getFormHeader(),
     );
+    print("historyyyyyyyyyyyurl${uri}");
     respPrinter(uri, resp);
     return resp;
   }

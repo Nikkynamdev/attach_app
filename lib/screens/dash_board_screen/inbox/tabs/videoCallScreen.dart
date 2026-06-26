@@ -1,9 +1,6 @@
 import 'dart:async';
-import 'dart:ui';
-
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:attach/api/local_db.dart';
-import 'package:attach/const/app_constante.dart';
 import 'package:attach/modles/otp_responce.dart';
 import 'package:attach/myfile/screen_dimension.dart';
 import 'package:attach/noticiation/notificationService.dart';
@@ -16,172 +13,232 @@ class VideoCallScreen extends StatefulWidget {
   final String channelId;
   final String callId;
   final User user;
-  const VideoCallScreen({required this.user,required this.callId,required this.channelId, super.key});
+
+  const VideoCallScreen({
+    required this.user,
+    required this.callId,
+    required this.channelId,
+    super.key,
+  });
 
   @override
   State<VideoCallScreen> createState() => _VideoCallScreenState();
 }
 
 class _VideoCallScreenState extends State<VideoCallScreen> {
+  Offset _localVideoPosition = Offset.zero;
+  double _localVideoWidth = 120;
+  double _localVideoHeight = 160;
+  bool _isLocalVideoMinimized = false;
+
   @override
   void initState() {
     super.initState();
+    _setInitialLocalVideoPosition();
 
     final provider = Provider.of<VideoCallProvider>(context, listen: false);
     provider.closeOverlay();
     provider.closetimer();
     provider.getPermmission();
-    provider.setChanel(widget.channelId,widget.callId,widget.user);
+    provider.setChanel(widget.channelId, widget.callId, widget.user);
     provider.onCall(true);
     provider.startVideoCall();
     DB().deleteCallEvent();
-
   }
 
+  void _setInitialLocalVideoPosition() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final screenWidth = MediaQuery.of(context).size.width;
+      setState(() {
+        _localVideoPosition = Offset(
+          screenWidth - _localVideoWidth - 16, // 16px from right edge
+          80, // 80px from top (below status bar)
+        );
+      });
+    });
+  }
 
-  dispose(){
+  void _toggleLocalVideoSize() {
+    setState(() {
+      if (_isLocalVideoMinimized) {
+        // Restore to normal size
+        _localVideoWidth = 120;
+        _localVideoHeight = 160;
+      } else {
+        // Minimize to smaller size
+        _localVideoWidth = 80;
+        _localVideoHeight = 120;
+      }
+      _isLocalVideoMinimized = !_isLocalVideoMinimized;
+      _repositionLocalVideo();
+    });
+  }
+
+  void _repositionLocalVideo() {
+    final screenWidth = MediaQuery.of(context).size.width;
+    setState(() {
+      _localVideoPosition = Offset(screenWidth - _localVideoWidth - 16, 80);
+    });
+  }
+
+  @override
+  void dispose() {
     super.dispose();
-    final provider = Provider.of<VideoCallProvider>(navigatorKey.currentContext!, listen: false);
+    final provider = Provider.of<VideoCallProvider>(
+      navigatorKey.currentContext!,
+      listen: false,
+    );
     provider.onCall(false);
   }
-
-
-
 
   bool canTap = true;
 
   @override
   Widget build(BuildContext context) {
     return Consumer<VideoCallProvider>(
-      builder: (context, p, child) => WillPopScope(
-        onWillPop: ()async{
-          if(p.isLocalUserJoined)
-            {
-              p.showOverlay(context);
-            }
-          p.onCall(false);
-          return true;
-        },
-        child: Scaffold(
-          backgroundColor: Colors.black,
-          body: Stack(
-            children: [
-              // Fullscreen remote video
-              Positioned.fill(
-                child: p.remoteUid != null
-                    ? AgoraVideoView(
-                  controller: VideoViewController.remote(
-                    rtcEngine: p.engine!,
-                    canvas: VideoCanvas(uid: p.remoteUid),
-                    connection: RtcConnection(channelId: widget.channelId),
-                  ),
-                )
-                    :
-                Center(child: Text("")),
-                //
-                // Stack(
-                //   children: [
-                //     Positioned.fill(
-                //       child: ImageFiltered(
-                //         imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                //         child: Image.network(
-                //           "${p.user?.image ?? ''}",
-                //           fit: BoxFit.cover,
-                //         ),
-                //       ),
-                //     ),
-                //
-                //     Center(
-                //       heightFactor: 1.9,
-                //       child: Column(
-                //         mainAxisSize: MainAxisSize.min,
-                //         children: [
-                //           Container(
-                //             height: SC.from_width(210),
-                //             width: SC.from_width(210),
-                //             clipBehavior: Clip.hardEdge,
-                //             decoration: BoxDecoration(
-                //               shape: BoxShape.circle,
-                //             ),
-                //               child: Image.network("${p.user?.image??''}",fit: BoxFit.cover,)),
-                //           SizedBox(height: SC.from_width(10),),
-                //           Text("${p.user?.name??''}",style: Const.font_700_30(context,size: SC.from_width(24)),),
-                //           SizedBox(height: SC.from_width(10),),
-                //           Text("Calling...",style: Const.font_400_14(context),),
-                //         ],
-                //       ),
-                //     )
-                //   ],
-                // ),
-              ),
-
-              // Top bar
-              // if(p.remoteUid!=null)
-                Positioned(
-                top: SC.from_width(80),
-                left: 16,
-                right: 16,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Column(
-                      children: [
-                        Text('${p.user?.name??''}${(kDebugMode)?'(${p.remoteUid})':''}', style: TextStyle(color: Colors.white, fontSize: 20)),
-                        SizedBox(height: 4),
-                        // Text("15:36 mins", style: TextStyle(color: Colors.white70, fontSize: 14)),
-                        if(p.remoteUid!=null)...[
-                          CallTimer()
-                        ]
-                        else...[
-                          Text("")
-                        ],
-
-                        if(kDebugMode)
-                          Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: Column(
-                              children: [
-                                // Text(p.resourceId.toString(),maxLines: null,),
-                                Text(p.recordingId.toString()),
-                              ],
+      builder:
+          (context, p, child) => WillPopScope(
+            onWillPop: () async {
+              if (p.isLocalUserJoined) {
+                p.showOverlay(context);
+              }
+              p.onCall(false);
+              return true;
+            },
+            child: Scaffold(
+              backgroundColor: Colors.black,
+              body: Stack(
+                children: [
+                  // Fullscreen remote video
+                  Positioned.fill(
+                    child:
+                        p.remoteUid != null
+                            ? AgoraVideoView(
+                              controller: VideoViewController.remote(
+                                rtcEngine: p.engine!,
+                                canvas: VideoCanvas(uid: p.remoteUid),
+                                connection: RtcConnection(
+                                  channelId: widget.channelId,
+                                ),
+                              ),
+                            )
+                            : Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  // Text("sssssssssss"),
+                                  CircleAvatar(
+                                    radius: 50,
+                                    backgroundImage: NetworkImage(
+                                      widget.user.image ?? '',
+                                    ),
+                                  ),
+                                  SizedBox(height: 16),
+                                  Text(
+                                    'Calling ${widget.user.name}...',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                    ),
+                                  ),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Waiting for user to join',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          )
+                  ),
 
+                  // Top bar
+                  Padding(
+                    padding: const EdgeInsets.only(top: 58.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Column(
+                          children: [
+                            Text(
+                              '${p.user?.name ?? ''}',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            if (p.remoteUid != null) ...[
+                              CallTimer(),
+                            ] else ...[
+                              Text(
+                                "Connecting...",
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
-              ),
+                  ),
 
-              // Local user video
-              if (p.isLocalUserJoined )
-                Positioned(
-                  bottom: SC.from_width(170),
-                  right: 16,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      width: SC.from_width(120),
-                      height: SC.from_width(160),
-                      color: Colors.black,
-                      child: Stack(
+                  // Bottom buttons
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 38.0),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          AgoraVideoView(
-                            controller: VideoViewController(
-                              rtcEngine: p.engine!,
-                              canvas: VideoCanvas(uid: 0),
+                          GestureDetector(
+                            onTap: () => p.toggleSpeaker(),
+                            child: CircleAvatar(
+                              radius: 35,
+                              backgroundColor: Colors.black.withOpacity(.3),
+                              child: Icon(
+                                p.isSpeakerOn
+                                    ? Icons.volume_up
+                                    : Icons.volume_off,
+                                color: Colors.white,
+                              ),
                             ),
-
                           ),
-                          Positioned(
-                            bottom: 8,
-                            right: 8,
-                            child: GestureDetector(
-                              onTap: ()=>p.switchCamera(),
-                              child: CircleAvatar(
-                                radius: 15,
-                                backgroundColor: Colors.black.withOpacity(.3),
-                                child: Icon(Icons.cameraswitch_sharp, color: Colors.white,size: SC.from_width(18),),
+
+                          GestureDetector(
+                            onTap: () => p.toggleMic(),
+                            child: CircleAvatar(
+                              radius: 35,
+                              backgroundColor: Colors.black.withOpacity(.3),
+                              child: Icon(
+                                p.isMicMuted ? Icons.mic_off : Icons.mic,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+
+                          GestureDetector(
+                            onTap: () async {
+                              if (canTap) {
+                                canTap = false;
+                                await p.leaveCall(update: true);
+                                p.onCall(false);
+                                Navigator.pop(context);
+                                canTap = true;
+                              }
+                            },
+                            child: CircleAvatar(
+                              radius: 35,
+                              backgroundColor: Colors.red,
+                              child: Icon(
+                                Icons.call_end,
+                                color: Colors.white,
+                                size: SC.from_width(30),
                               ),
                             ),
                           ),
@@ -189,80 +246,143 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                       ),
                     ),
                   ),
-                ),
 
-              // Bottom buttons
-              Positioned(
-                bottom: SC.from_width(80),
-                left: 0,
-                right: 0,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    GestureDetector(
-                      onTap: ()=>p.toggleSpeaker(),
-                      child: CircleAvatar(
-                        radius: 35,
-                        backgroundColor: Colors.black.withOpacity(.3),
-                        child: Icon(p.isSpeakerOn?Icons.volume_up:Icons.volume_off, color:Colors.white),
+                  // Local user video (positioned like WhatsApp - top right corner)
+                  if (p.isLocalUserJoined)
+                    Positioned(
+                      left: _localVideoPosition.dx,
+                      top: _localVideoPosition.dy,
+                      child: SafeArea(
+                        child: GestureDetector(
+                          onPanUpdate: (details) {
+                            setState(() {
+                              _localVideoPosition += details.delta;
+
+                              // Keep the video within screen bounds
+                              final screenWidth =
+                                  MediaQuery.of(context).size.width;
+                              final screenHeight =
+                                  MediaQuery.of(context).size.height;
+
+                              // Minimum distance from edges
+                              final minDistance = 8.0;
+
+                              if (_localVideoPosition.dx < minDistance) {
+                                _localVideoPosition = Offset(
+                                  minDistance,
+                                  _localVideoPosition.dy,
+                                );
+                              }
+                              if (_localVideoPosition.dx >
+                                  screenWidth -
+                                      _localVideoWidth -
+                                      minDistance) {
+                                _localVideoPosition = Offset(
+                                  screenWidth - _localVideoWidth - minDistance,
+                                  _localVideoPosition.dy,
+                                );
+                              }
+                              if (_localVideoPosition.dy < minDistance) {
+                                _localVideoPosition = Offset(
+                                  _localVideoPosition.dx,
+                                  minDistance,
+                                );
+                              }
+                              if (_localVideoPosition.dy >
+                                  screenHeight -
+                                      _localVideoHeight -
+                                      SC.from_width(80) -
+                                      minDistance) {
+                                _localVideoPosition = Offset(
+                                  _localVideoPosition.dx,
+                                  screenHeight -
+                                      _localVideoHeight -
+                                      SC.from_width(80) -
+                                      minDistance,
+                                );
+                              }
+                            });
+                          },
+                          onDoubleTap: _toggleLocalVideoSize,
+                          child: AnimatedContainer(
+                            duration: Duration(milliseconds: 300),
+                            width: _localVideoWidth,
+                            height: _localVideoHeight,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.3),
+                                    width: 1,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Stack(
+                                  children: [
+                                    AgoraVideoView(
+                                      controller: VideoViewController(
+                                        rtcEngine: p.engine!,
+                                        canvas: VideoCanvas(uid: 0),
+                                      ),
+                                    ),
+                                    // Camera switch button
+                                    Positioned(
+                                      bottom: 4,
+                                      right: 4,
+                                      child: GestureDetector(
+                                        onTap: () => p.switchCamera(),
+                                        child: Container(
+                                          padding: EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black.withOpacity(.5),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            Icons.cameraswitch_sharp,
+                                            color: Colors.white,
+                                            size: 16,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    // Minimize/Maximize button
+                                    Positioned(
+                                      top: 4,
+                                      right: 4,
+                                      child: GestureDetector(
+                                        onTap: _toggleLocalVideoSize,
+                                        child: Container(
+                                          padding: EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black.withOpacity(.5),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            _isLocalVideoMinimized
+                                                ? Icons.zoom_in_map
+                                                : Icons.zoom_out_map,
+                                            color: Colors.white,
+                                            size: 14,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  
-                    GestureDetector(
-                      onTap: ()=>p.toggleMic(),
-                      child: CircleAvatar(
-                        radius: 35,
-                        backgroundColor: Colors.black.withOpacity(.3),
-                        child: Icon(p.isMicMuted? Icons.mic_off:Icons.mic, color: Colors.white,),
-                      ),
-                    ),
-
-
-
-                    // SizedBox(width: 40),
-                    // GestureDetector(
-                    //   onTap: ()=>p.switchCamera(),
-                    //   child: CircleAvatar(
-                    //     radius: 28,
-                    //     backgroundColor: Colors.black.withOpacity(.3),
-                    //     child: Icon(Icons.cameraswitch_sharp, color: Colors.white,),
-                    //   ),
-                    // ),
-
-
-                    GestureDetector(
-                      onTap: ()async{
-                        if(canTap)
-                          {
-                            canTap = false;
-                            await p.leaveCall(update: true);
-                            p.onCall(false);
-                            Navigator.pop(context);
-                            canTap = true;
-                          }
-                      },
-                      child: CircleAvatar(
-                        radius: 35,
-                        backgroundColor: Colors.red,
-                        child: Icon(Icons.call_end, color: Colors.white,size: SC.from_width(30),),
-                      ),
-                    ),
-
-                  ],
-                ),
+                ],
               ),
-
-              //
-            ],
+            ),
           ),
-        ),
-      ),
     );
   }
 }
-
-
-
 
 class CallTimer extends StatefulWidget {
   const CallTimer({super.key});
@@ -296,7 +416,7 @@ class _CallTimerState extends State<CallTimer> {
     final seconds = timeInSeconds % 60;
     final minutesStr = minutes.toString().padLeft(2, '0');
     final secondsStr = seconds.toString().padLeft(2, '0');
-    return "$minutesStr:$secondsStr mins";
+    return "$minutesStr:$secondsStr";
   }
 
   @override
@@ -307,4 +427,3 @@ class _CallTimerState extends State<CallTimer> {
     );
   }
 }
-

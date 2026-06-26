@@ -52,6 +52,7 @@ class ListenerProfileDetailProvider with ChangeNotifier
         break;
 
       case 500:
+
         MyHelper.serverError(context, resp.body);
         break;
 

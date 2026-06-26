@@ -35,7 +35,7 @@ class ListenerApi
   Future<http.Response>createThread(String listenerId) async
   {
     var uri = PathApi.baseUri+PathApi.createThread;
-    print("1");
+    print("");
     var head =  await DB().getRowHeader();
     print("2");
     var d = {
@@ -43,7 +43,7 @@ class ListenerApi
       "listenerId":listenerId
     };
     var resp =  await http.post(Uri.parse(uri),headers: head,body: jsonEncode(d));
-    print("3");
+    print("threadddddddddddddddddddd${resp.body}");
 
     respPrinter(uri, resp);
     return resp;
@@ -64,7 +64,7 @@ class ListenerApi
 
 
     var resp =  await http.post(Uri.parse(uri),headers: head,body: jsonEncode(d));
-
+print("listenerrrrrrrr${resp.body}");
     respPrinter(uri, resp);
     return resp;
 

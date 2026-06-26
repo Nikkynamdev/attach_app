@@ -11,11 +11,11 @@ class ChatListProvider with ChangeNotifier
   Socket? _socket;
   bool _chatListConnect= false;
 
-  List<ChatContact> _contact = [];
+  List<ChatContact> contact = [];
   int _totalUnreade = 0;
 
 
-  List<ChatContact> get contacts => _contact;
+  List<ChatContact> get contacts => contact;
   int get  totalUnread =>_totalUnreade;
 
 
@@ -49,25 +49,25 @@ class ChatListProvider with ChangeNotifier
         _chatListConnect = true;
       }
 
-    print('this is from all threads');
+    print('this is from all threads come from allThreads');
     Logger().i(data);
-
+    // print(data);
     List d = data;
 
-    _contact = d.map((e) => ChatContact.fromJson(e),).toList();
+    contact = d.map((e) => ChatContact.fromJson(e),).toList();
     _totalUnreade = 0;
-    _contact.forEach((e){
+    contact.forEach((e){
       _totalUnreade = _totalUnreade+(e.unseenCount??0);
     });
     notifyListeners();
-
+     // print(contact[0].listenerId!.storyArray);
   }
 
   ErId? getUserInfo(String id)
   {
     ErId? d;
 
-    _contact.forEach((element) {
+    contact.forEach((element) {
       if(element.user?.id==id)
         {
           d = element.user;
@@ -77,7 +77,7 @@ class ChatListProvider with ChangeNotifier
   }
 
   clear(){
-    _contact = [];
+    contact = [];
     _totalUnreade = 0;
     _chatListConnect = false;
   }

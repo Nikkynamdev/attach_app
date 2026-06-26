@@ -11,7 +11,7 @@ String logInResponceModelToJson(LogInResponceModel data) => json.encode(data.toJ
 class LogInResponceModel {
   bool? success;
   String? message;
-  int? otp;
+  String? otp;
   bool? check;
   DateTime? otpExpiry;
 

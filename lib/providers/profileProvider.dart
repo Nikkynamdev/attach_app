@@ -34,6 +34,7 @@ class ProfileProvider with ChangeNotifier {
   final TextEditingController _bio = TextEditingController();
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _age = TextEditingController();
+  final TextEditingController _referralCode = TextEditingController();
   String? _gender;
   User? _user;
   String? _selectedAvtar;
@@ -48,6 +49,7 @@ class ProfileProvider with ChangeNotifier {
   TextEditingController get phoneController => _phone;
   String? get selectedAvtar => _selectedAvtar;
   TextEditingController get ageController => _age;
+  TextEditingController get referralCodeController => _referralCode;
 
   setUser(User user) {
     _user = user;
@@ -70,6 +72,8 @@ class ProfileProvider with ChangeNotifier {
     _gender = null;
     _phone.clear();
     _bio.clear();
+    _age.clear();
+    _referralCode.clear();
     Provider.of<LanguageProvider>(context, listen: false).clear();
     debugPrint("clear Done");
   }
@@ -80,6 +84,7 @@ class ProfileProvider with ChangeNotifier {
     _gender = _user?.gender;
     _bio.text = _user?.bio ?? '';
     _phone.text = _user?.phoneNumber ?? '';
+    _referralCode.text = _user?.referralCode ?? '';
     notifyListeners();
 
     var p = Provider.of<LanguageProvider>(context, listen: false);
@@ -173,7 +178,9 @@ class ProfileProvider with ChangeNotifier {
           type: SnakeBarType.success,
         );
         var d = jsonDecode(resp.body);
-        _user = User.fromJson(d['data']);
+
+        User? data = User.fromJson(d['data']);
+        _getProfileDetail(context, data.id!);
         break;
       case 400:
         MyHelper.snakeBar(
@@ -248,6 +255,7 @@ class ProfileProvider with ChangeNotifier {
       fullName: _name.text.trim(),
       mail: _mail.text.trim(),
       gender: gender!,
+      referralCode: _referralCode.text.trim(),
       language:
           languageProvider.selectedLanguage
               .map((e) => e.id.toString())
@@ -394,6 +402,8 @@ class ProfileProvider with ChangeNotifier {
       case 200:
         var d = jsonDecode(resp.body);
         var _d = User.fromJson(d['data']);
+        print("this is from get user");
+        Logger().i(_d);
         _user = _d;
         break;
       case 400:
@@ -438,14 +448,25 @@ class ProfileProvider with ChangeNotifier {
   }
 
   checkUserLogIn(BuildContext context, ReceivedAction? action) async {
+    print("this is check user login");
     if (await DB().isFirstTimer()) {
       ReplaceTo(context, child: (p0, p1) => const OnBoardMain());
       return;
     }
     await getUser(context);
     if (_user == null) {
+      print("this is user null");
       ReplaceTo(context, child: (p0, p1) => const LogInScreen());
     } else {
+      print("this is user not null");
+      // Ensure background service is running for listeners who are online
+      try {
+        if (_user?.userType == UserType.listener && (_user?.online == true)) {
+          await initBgService();
+        }
+      } catch (e) {
+        Logger().w("Failed to start background service on cold start: $e");
+      }
       ReplaceTo(context, child: (p0, p1) => DashBoardScreen(action: action));
     }
   }

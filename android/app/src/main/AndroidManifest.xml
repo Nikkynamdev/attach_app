@@ -41,7 +41,7 @@
     <application
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:label="attach"
+        android:label="Attach"
         android:requestLegacyExternalStorage="true"
         android:usesCleartextTraffic="true">
         <activity

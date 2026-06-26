@@ -1,7 +1,7 @@
 class PathApi {
   // static String baseUri = 'https://attach.loader.co.in/api/';
-  static String baseUri = 'https://newapiattach.framekarts.com/api/';
-  static String socketUri = 'http://newapiattach.framekarts.com:5643';
+  static String baseUri = 'https://api.attachapp.in/api/';
+  static String socketUri = 'http://api.attachapp.in:5640';
   static String logIn = 'users/sendOtp';
   static String verify = 'users/verifyOtp';
   static String createProfile = 'users/createProfile';

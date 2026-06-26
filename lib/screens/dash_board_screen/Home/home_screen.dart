@@ -26,136 +26,144 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-
-
   @override
   void initState() {
     // TODO: implement initState
     super.initState();
-    createEvent(eventName: AnilisticsEvent.navigation, componentName: Screens.homeScreen);
-
+    createEvent(
+      eventName: AnilisticsEvent.navigation,
+      componentName: Screens.homeScreen,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-
-
-
-
       child: Scaffold(
-
         // floatingActionButton: (kDebugMode)?FloatingActionButton(onPressed: (){
         //
         //
         // }):null,
-
-
         appBar: AppBar(
           centerTitle: false,
-          title: Image.asset('assets/icons/home_icon/logo4-removebg-preview 1.png',width: SC.from_width(103),),
+          title: Image.asset(
+            'assets/icons/home_icon/logo4-removebg-preview 1.png',
+            width: SC.from_width(103),
+          ),
 
           actions: [
-            IconButton(onPressed: ()async{
-               await RoutTo(context, child:(p0, p1) =>  ListerFilterScreen());
-               createEvent(eventName: AnilisticsEvent.navigation, componentName: Screens.homeScreen);
-               }, icon:Image.asset('assets/icons/home_icon/uil_search.png',width: SC.from_width(21),) ),
-
-            Consumer<HomeProvider>(
-              builder: (context, p, child) => AspectRatio(
-                aspectRatio: 1,
-                child: Container(
-                  child: Stack(
-                    children: [ 
-                      Center(child: IconButton(onPressed: (){
-                        RoutTo(context, child:(p0, p1) =>  NotificationScreen());
-                      }, icon:Image.asset('assets/icons/home_icon/bell 1.png',width: SC.from_width(21),) )),
-                     if(p.data?.notificationCount!=null&&p.data?.notificationCount!=0)
-                       Positioned(
-                           right: SC.from_width(12),
-                           top: SC.from_width(12),
-                           child: Container(
-                               alignment: Alignment.center,
-                               height: SC.from_width(15),
-                               width: SC.from_width(15),
-
-                               decoration: BoxDecoration(
-                                   shape: BoxShape.circle,
-                                   color: Colors.red
-                               ),
-                               child: Text("${(p.data?.notificationCount??0)<=99?p.data?.notificationCount:'+99'}",style: Const.font_900_20(context,size: SC.from_width(7)),)))
-                    ],
-                  ),
-                ),
+            IconButton(
+              onPressed: () async {
+                await RoutTo(context, child: (p0, p1) => ListerFilterScreen());
+                createEvent(
+                  eventName: AnilisticsEvent.navigation,
+                  componentName: Screens.homeScreen,
+                );
+              },
+              icon: Image.asset(
+                'assets/icons/home_icon/uil_search.png',
+                width: SC.from_width(21),
               ),
             ),
-          ],
 
+            Consumer<HomeProvider>(
+              builder:
+                  (context, p, child) => AspectRatio(
+                    aspectRatio: 1,
+                    child: Container(
+                      child: Stack(
+                        children: [
+
+                          Center(
+                            child: IconButton(
+                              onPressed: () {
+                                RoutTo(
+                                  context,
+                                  child: (p0, p1) => NotificationScreen(),
+                                );
+                              },
+                              icon: Image.asset(
+                                'assets/icons/home_icon/bell 1.png',
+                                width: SC.from_width(21),
+                              ),
+                            ),
+                          ),
+                          if (p.data?.notificationCount != null &&
+                              p.data?.notificationCount != 0)
+                            Positioned(
+                              right: SC.from_width(12),
+                              top: SC.from_width(12),
+                              child: Container(
+                                alignment: Alignment.center,
+                                height: SC.from_width(15),
+                                width: SC.from_width(15),
+
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.red,
+                                ),
+                                child: Text(
+                                  "${(p.data?.notificationCount ?? 0) <= 99 ? p.data?.notificationCount : '+99'}",
+                                  style: Const.font_900_20(
+                                    context,
+                                    size: SC.from_width(7),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+            ),
+          ],
         ),
 
-
         body: Consumer<HomeProvider>(
-          builder: (context, p, child){
+          builder: (context, p, child) {
+            if (p.data == null) {
+              return Center(child: CircularProgressIndicator());
+            }
 
-            if(p.data==null)
-              {
-                return Center(child: CircularProgressIndicator(),);
-              }
-
-
-            return  ListView(
-
-
-
+            return ListView(
               physics: BouncingScrollPhysics(),
 
-              padding: EdgeInsets.only(
-                  top: SC.from_width(20)
-              ),
+              padding: EdgeInsets.only(top: SC.from_width(20)),
               children: [
-
-                if(kDebugMode)
-                  Column(
-                    children: [
-                      Text("${p.data}"),
-                      Text("${p.data?.homeBanner?.length}"),
-                      Text("${p.data?.stories?.length}"),
-                      Consumer<Socket_Provider>(builder: (context, value, child) => Text("${value}"),)
+                //image Slider
+                if (p.data?.homeBanner == null ||
+                    p.data?.homeBanner?.length == 0)
+                  ...[]
+                else ...[
+                  CarouselSlider(
+                    items: [
+                      for (
+                        int i = 0;
+                        i < (p.data?.homeBanner?.length ?? 0);
+                        i++
+                      )
+                        Container(
+                          clipBehavior: Clip.hardEdge,
+                          margin: EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: Image.network(
+                            "${p.data?.homeBanner?[i]}",
+                            fit: BoxFit.cover,
+                          ),
+                        ),
                     ],
+                    options: CarouselOptions(
+                      height: SC.from_width(101),
+                      viewportFraction: 1,
+                      enableInfiniteScroll: false,
+                    ),
                   ),
 
-                //image Slider
-                if(p.data?.homeBanner==null||p.data?.homeBanner?.length==0)...[]
-                else...[
-                  CarouselSlider(
-                      items: [
-
-
-
-                        for(int i =0;i<(p.data?.homeBanner?.length??0);i++)
-                          Container(
-                              clipBehavior: Clip.hardEdge,
-                              margin: EdgeInsets.symmetric(horizontal: 14),
-                              decoration: BoxDecoration(
-                                  color: Colors.red,
-                                  borderRadius: BorderRadius.circular(15)
-                              ),
-                              child: Image.network("${p.data?.homeBanner?[i]}",fit: BoxFit.cover,))
-
-                      ],
-                      options: CarouselOptions(
-                          height: SC.from_width(101),
-                          viewportFraction: 1,
-                          enableInfiniteScroll: false
-                      )),
-
-                  SizedBox(height: SC.from_width(18),),
+                  SizedBox(height: SC.from_width(18)),
                 ],
-
-
-
-
-
 
                 SingleChildScrollView(
                   primary: false,
@@ -164,38 +172,36 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Row(
                       children: [
-                        for(StoryModel data in p.data?.stories??[])
+                        for (StoryModel data in p.data?.stories ?? [])
                           Padding(
-                              padding: EdgeInsets.only(right: SC.from_width(9)),
-                              child: HomeStoryWidget(data:data,))
-
+                            padding: EdgeInsets.only(right: SC.from_width(9)),
+                            child: HomeStoryWidget(data: data),
+                          ),
                       ],
                     ),
                   ),
                 ),
 
                 // SizedBox(height: SC.from_width(10),),
+                SizedBox(height: SC.from_width(10)),
 
-
-
-                SizedBox(height: SC.from_width(10),),
-
-
-
-                for(HomeListener l in p.data?.listeners??[])
+                for (HomeListener l in p.data?.listeners ?? [])
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: CustomShimmer(loading: false,child:
-                    OnlineUserWidget(
-                      key: ValueKey(l.id),
-                      onFollow: (){
-                        Provider.of<HomeProvider>(context,listen: false).follow(context, l);
-                      },
-                      listener: l,
-                    )),
+                    child: CustomShimmer(
+                      loading: false,
+                      child: OnlineUserWidget(
+                        key: ValueKey(l.id),
+                        onFollow: () {
+                          Provider.of<HomeProvider>(
+                            context,
+                            listen: false,
+                          ).follow(context, l);
+                        },
+                        listener: l,
+                      ),
+                    ),
                   ),
-
-
 
                 //
                 // Container(
@@ -207,11 +213,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 //
                 //   },),
                 // ),
-
-                Center(child: OutlinedButton(onPressed: (){
-                  RoutTo(context, child: (p0, p1) =>ListerFilterScreen(),);
-                }, child: Text("View All")))
-
+                Center(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      RoutTo(context, child: (p0, p1) => ListerFilterScreen());
+                    },
+                    child: Text("View All"),
+                  ),
+                ),
               ],
             );
           },

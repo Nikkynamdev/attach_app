@@ -125,6 +125,7 @@ class MyHelper
         break;
 
       case 403:
+        MyHelper.snakeBar(context,title: 'Forbidden',message: '${jsonDecode(response.body)['message']}',type: SnakeBarType.error);
         break;
 
       case 401:

@@ -32,7 +32,7 @@ class BankAccountCard extends StatelessWidget {
                  children: [
                    Text("${account.bankName}",style: Const.font_500_18(context),),
                    Text("IFSC Code : ${account.ifscCode}",style:  Const.font_500_18(context,size: SC.from_width(10))),
-
+                   Text("Holder Name : ${account.fullName}",style:  Const.font_500_18(context,size: SC.from_width(10))),
                    Text("A/C no. : ${account.accountNumber}",style:  Const.font_500_18(context,size: SC.from_width(10)),),
                  ],
                )

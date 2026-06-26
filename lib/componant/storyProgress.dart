@@ -3,62 +3,56 @@ import 'package:flutter/material.dart';
 class StoryProgressBar extends StatefulWidget {
   final bool isVideo;
   final Duration duration;
-  const StoryProgressBar({this.isVideo = false, required this.duration,super.key});
+  const StoryProgressBar({this.isVideo = false, required this.duration, super.key});
 
   @override
   State<StoryProgressBar> createState() => _StoryProgressBarState();
 }
 
 class _StoryProgressBarState extends State<StoryProgressBar> with TickerProviderStateMixin {
-
   late AnimationController _controller;
-
 
   @override
   void didChangeDependencies() {
-    // TODO: implement didChangeDependencies
     super.didChangeDependencies();
-    _controller.reset();
-    _controller.forward();
+    _initializeController();
   }
 
   @override
   void didUpdateWidget(covariant StoryProgressBar oldWidget) {
-    // TODO: implement didUpdateWidget
     super.didUpdateWidget(oldWidget);
-    // Check if duration changed
     if (oldWidget.duration != widget.duration) {
-      _controller.stop();
       _controller.dispose();
-      _controller = AnimationController(vsync: this,duration: widget.duration);
-      _controller.forward();
+      _initializeController();
     }
   }
 
+  void _initializeController() {
+    _controller = AnimationController(
+      vsync: this,
+      duration: widget.duration,
+    );
+    _controller.forward();
+  }
 
   @override
   void dispose() {
-    // TODO: implement dispose
-    super.dispose();
     _controller.dispose();
+    super.dispose();
   }
-
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
-    _controller = AnimationController(vsync: this,duration: widget.duration);
-    _controller.forward();
-
+    _initializeController();
   }
 
   @override
   Widget build(BuildContext context) {
-    int d = 100;
+    const int segments = 100;
 
     return AnimatedBuilder(
-      animation: _controller, // Listen to the controller directly
+      animation: _controller,
       builder: (context, child) {
         return Container(
           clipBehavior: Clip.hardEdge,
@@ -70,10 +64,10 @@ class _StoryProgressBarState extends State<StoryProgressBar> with TickerProvider
           ),
           child: Row(
             children: [
-              for (int i = 0; i < d; i++)
+              for (int i = 0; i < segments; i++)
                 Expanded(
                   child: Container(
-                    color: _controller.value * d > i ? Colors.white : null,
+                    color: _controller.value * segments > i ? Colors.white : null,
                   ),
                 ),
             ],
@@ -82,5 +76,4 @@ class _StoryProgressBarState extends State<StoryProgressBar> with TickerProvider
       },
     );
   }
-
 }

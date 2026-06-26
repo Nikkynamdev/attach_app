@@ -278,7 +278,7 @@ class _KycScreenState extends State<KycScreen> {
 
               CustomTextField(
                 controller: _adharNumberController,
-                label: 'Adhaar Number',
+                label: 'Aadhaar Number',
                 keyTyp: TextInputType.number,
                 formatters: [
                   FilteringTextInputFormatter.digitsOnly

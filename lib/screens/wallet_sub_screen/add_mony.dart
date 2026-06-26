@@ -150,8 +150,6 @@
 //   }
 // }
 
-
-
 import 'package:attach/api/transection_api.dart';
 import 'package:attach/componant/BackButton.dart';
 import 'package:attach/componant/ammount_filed.dart';
@@ -165,9 +163,13 @@ import 'package:attach/providers/transection_history_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:get/get.dart';
+
+import '../../other/razorpayPayment.dart';
 
 class AddMoneyScreen extends StatefulWidget {
   final bool upi;
+
   AddMoneyScreen({this.upi = false, super.key});
 
   @override
@@ -198,9 +200,10 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
   Widget build(BuildContext context) {
     return WillPopScope(
       onWillPop: () async {
-        Provider.of<TransectionHistoryProvider>(context, listen: false)
-            .amountController
-            .clear();
+        Provider.of<TransectionHistoryProvider>(
+          context,
+          listen: false,
+        ).amountController.clear();
         return true;
       },
       child: Scaffold(
@@ -215,83 +218,142 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
           ],
         ),
         body: Consumer<TransectionHistoryProvider>(
-          builder: (context, p, child) => Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14),
-              child: Column(
-                children: [
-                  SizedBox(height: SC.from_width(30)),
-                  CircleAvatar(
-                    backgroundColor: Colors.white,
-                    radius: SC.from_width(32),
-                    child: Consumer<ProfileProvider>(
-                      builder: (context, p, child) =>   Text(
-                        (p.user!.name??'').toString().split(" ").map((e)=>e[0]).join("").toUpperCase(),
-                        style: TextStyle(
-                            fontFamily: 'ProductSans',
-                            color: Colors.grey.shade600,
-                            fontWeight: FontWeight.w700,
-                            fontSize: SC.from_width(20)),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: SC.from_width(20)),
-                  Consumer<ProfileProvider>(builder: (context, p, child) => Text(p.user?.name ?? "", style: Const.font_900_20(context)),),
-                  SizedBox(height: SC.from_width(8)),
-                  Text(
-                    "Recharge your wallet",
-                    style: Const.font_500_14(context,
-                        color: Color.fromRGBO(190, 190, 190, 1)),
-                  ),
-                  SizedBox(height: SC.from_width(40)),
-                  GestureDetector(
-                    onTap: () {
-                      _focusNode.requestFocus();
-                    },
-                    child: AmountFiled(controller: _amountController,),
-                  ),
-                  Spacer(),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+          builder:
+              (context, p, child) => Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14),
+                  child: Column(
                     children: [
-                      Text(
-                        "From ",
-                        style: Const.font_500_16(context,
-                            color: Color.fromRGBO(190, 190, 190, 1)),
+                      SizedBox(height: SC.from_width(30)),
+                      CircleAvatar(
+                        backgroundColor: Colors.white,
+                        radius: SC.from_width(32),
+                        child: Consumer<ProfileProvider>(
+                          builder:
+                              (context, p, child) => Text(
+                                (p.user!.name ?? '')
+                                    .toString()
+                                    .split(" ")
+                                    .map((e) => e[0])
+                                    .join("")
+                                    .toUpperCase(),
+                                style: TextStyle(
+                                  fontFamily: 'ProductSans',
+                                  color: Colors.grey.shade600,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: SC.from_width(20),
+                                ),
+                              ),
+                        ),
                       ),
-                      SizedBox(width: SC.from_width(10)),
-                      Text("Razorpay", style: Const.font_500_16(context)),
-                      Icon(Icons.keyboard_arrow_down_rounded),
+                      SizedBox(height: SC.from_width(20)),
+                      Consumer<ProfileProvider>(
+                        builder:
+                            (context, p, child) => Text(
+                              p.user?.name ?? "",
+                              style: Const.font_900_20(context),
+                            ),
+                      ),
+                      SizedBox(height: SC.from_width(8)),
+                      Text(
+                        "Recharge your wallet",
+                        style: Const.font_500_14(
+                          context,
+                          color: Color.fromRGBO(190, 190, 190, 1),
+                        ),
+                      ),
+                      SizedBox(height: SC.from_width(40)),
+                      GestureDetector(
+                        onTap: () {
+                          _focusNode.requestFocus();
+                        },
+                        child: AmountFiled(controller: _amountController),
+                      ),
+                      Spacer(),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            "From ",
+                            style: Const.font_500_16(
+                              context,
+                              color: Color.fromRGBO(190, 190, 190, 1),
+                            ),
+                          ),
+                          SizedBox(width: SC.from_width(10)),
+                          Text("Razorpay", style: Const.font_500_16(context)),
+                          Icon(Icons.keyboard_arrow_down_rounded),
+                        ],
+                      ),
+                      SizedBox(height: SC.from_width(14)),
+                      SizedBox(
+                        height: SC.from_width(48),
+                        child: CustomActionButton(
+                          action: () async {
+                            // if you accept only integers (no decimals, no commas)
+                            // final amount = int.tryParse(_amountController.text);
+                            String rawText = _amountController.text.trim();
+
+                            // Remove ₹ and any commas
+                            rawText =
+                                rawText
+                                    .replaceAll("₹", "")
+                                    .replaceAll(",", "")
+                                    .trim();
+
+                            // Convert to number
+                            int amount = int.tryParse(rawText) ?? 0;
+                            if (_amountController.text.trim().isEmpty ||
+                                int.parse(
+                                      _amountController.text.substring(1),
+                                    ) ==
+                                    0) {
+                              MyHelper.snakeBar(
+                                context,
+                                title: "Can Not Add",
+                                message: "Enter Amount",
+                              );
+                              return;
+                            } else if (amount < 100) {
+                              MyHelper.snakeBar(
+                                context,
+                                title: "Invalid Amount",
+                                message: "Amount must be at least 100",
+                              );
+                              return;
+                            } else {
+                              Get.put(RazorPayPayment()).initiateOnlinePayment(
+                                amount: double.parse(
+                                  _amountController.text.substring(1),
+                                ),
+                                onPaymentSuccess: (paymentId) async {
+                                  // Handle successful payment
+                                  print("Payment Success $paymentId");
+                                  await p.addMoneyInWallet(
+                                    context,
+                                    int.parse(
+                                      _amountController.text.substring(1),
+                                    ),
+                                    onDone: () {
+                                      Navigator.pop(context);
+                                    },
+                                  );
+                                },
+                                onPaymentError: () {
+                                  // Handle payment error
+                                  print("Payment Error");
+                                },
+                              );
+                            }
+                          },
+                          lable: 'Add Money',
+                        ),
+                      ),
+                      SizedBox(height: SC.from_width(20)),
                     ],
                   ),
-                  SizedBox(height: SC.from_width(14)),
-                  SizedBox(
-                    height: SC.from_width(48),
-                    child: CustomActionButton(
-                      action: () async {
-                        if (_amountController.text.trim().isEmpty ||
-                            int.parse(_amountController.text.substring(1)) == 0) {
-                          MyHelper.snakeBar(context,
-                              title: "Can Not Add",
-                              message: "Enter Amount");
-                        } else {
-                          await p.addMoneyInWallet(
-                            context,
-                            int.parse(_amountController.text.substring(1)),
-                            onDone: () {
-                              Navigator.pop(context);
-                            },
-                          );
-                        }
-                      },
-                      lable: 'Add Money',
-                    ),
-                  ),
-                  SizedBox(height: SC.from_width(20))
-                ],
+                ),
               ),
-            ),
-          ),
         ),
       ),
     );

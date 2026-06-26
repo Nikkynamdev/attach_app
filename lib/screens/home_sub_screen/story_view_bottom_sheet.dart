@@ -80,7 +80,7 @@ class StoryViewBottomSheet extends StatelessWidget {
                         leading: SizedBox(
                             height: SC.from_width(38),
                             width: SC.from_width(38),
-                            child: OnlineUserImageWidget(image:seenBy.userId?.image??'',online: false,)),
+                            child: OnlineUserImageWidget(image:seenBy.userId?.image??'',online: false, hasStory: false,)),
                         title: Text(seenBy.userId?.name??''),
                         subtitle: Text(DateTimeManager().timeAgo(seenBy.seenTime)),
                         trailing: (seenBy.like==true)?Icon(CupertinoIcons.heart_fill,color: Colors.red,):null,
@@ -101,7 +101,7 @@ class StoryViewBottomSheet extends StatelessWidget {
                           leading: SizedBox(
                               height: SC.from_width(38),
                               width: SC.from_width(38),
-                              child: OnlineUserImageWidget(image:seenBy.userId?.image??'',online: false,)),
+                              child: OnlineUserImageWidget(image:seenBy.userId?.image??'',online: false, hasStory: false,)),
                           title: Text(seenBy.userId?.name??''),
                           subtitle: Text(DateTimeManager().timeAgo(seenBy.seenTime)),
                           trailing: (seenBy.like==true)?Icon(CupertinoIcons.heart_fill,color: Colors.red,):null,
